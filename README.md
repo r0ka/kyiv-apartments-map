@@ -2,7 +2,7 @@
 
 Interactive map of the total number of apartments («Загальна кількість квартир (приміщень, призначених для проживання)») in Kyiv residential buildings.
 
-**Map:** https://r0ka.github.io/kyiv-apartments-map/
+**Map:** https://r0ka.github.io/kyiv-apartments-map/ — sidebar with three tabs: *Аналіз* (radius results), *Шари* (layers and filters), *Місця* (best spots).
 
 - Source: building passports on [municipal.kiev.ua](https://municipal.kiev.ua/kiev/) (exported 2026-11-05)
 - New builds: public complex pages on [lun.ua](https://lun.ua/) (exported 2026-11-06; cottage towns without apartment counts skipped)

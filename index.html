@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kyiv Apartments Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="map_data.js"></script>
@@ -12,134 +14,268 @@
 <script src="spots_data.js"></script>
 <script src="office_data.js"></script>
 <style>
-  :root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#d9d9de; --panel:rgba(255,255,255,.97); --accent:#1a73e8; --hover:rgba(127,127,127,.14); }
-  @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --fg:#f2f2f7; --muted:#a1a1a6; --line:#3a3a3c; --panel:rgba(28,28,30,.96); --accent:#5b9dff; } }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 -apple-system, system-ui, sans-serif; }
-  #map { position:absolute; inset:0; }
-  .panel { position:absolute; z-index:1000; top:12px; left:56px; width:330px; max-width:calc(100vw - 80px); max-height:calc(100vh - 24px); overflow:auto;
-           background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:0 2px 12px rgba(0,0,0,.15); box-sizing:border-box; }
-  .panel h1 { font-size:15px; margin:0 0 2px; }
-  .sub { color:var(--muted); font-size:12px; }
-  details { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
-  summary { cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; }
-  summary::after { content:'▾'; color:var(--muted); } details:not([open]) summary::after { content:'▸'; }
-  input[type=search] { width:100%; box-sizing:border-box; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--fg); font-size:14px; margin-top:6px; }
-  .list { max-height:170px; overflow:auto; margin-top:4px; }
-  .list > div { padding:4px 6px; border-radius:5px; display:flex; gap:6px; justify-content:space-between; align-items:center; }
-  .list > div[data-i], .list > div[data-brand], .list > div[data-spot] { cursor:pointer; }
-  .list > div[data-i]:hover, .list > div[data-brand]:hover, .list > div[data-spot]:hover { background:var(--hover); }
-  .num { font-variant-numeric:tabular-nums; white-space:nowrap; }
-  label { display:block; margin-top:8px; font-size:12px; color:var(--muted); }
-  .cats label { display:flex; align-items:center; gap:4px; margin-top:3px; }
-  .cats label .num { margin-left:auto; }
-  input[type=range] { width:100%; }
-  .legend { margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; }
-  i.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; flex:none; }
-  i.sq { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; flex:none; }
-  .stats { margin-top:8px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
-  button { font:inherit; font-size:13px; padding:5px 10px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
-  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; align-items:center; }
-  .kpi { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
-  .kpi div { border:1px solid var(--line); border-radius:7px; padding:6px 8px; }
-  .kpi b { display:block; font-size:18px; font-variant-numeric:tabular-nums; }
-  .kpi span { font-size:11px; color:var(--muted); }
-  .chip { display:inline-flex; align-items:center; gap:4px; font-size:12px; border-radius:12px; padding:2px 4px 2px 8px; margin:3px 3px 0 0; color:#fff; max-width:100%; }
-  .chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .chip button { padding:0 5px; border:0; background:transparent; color:#fff; font-size:13px; }
-  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
-  h3 { font-size:12px; margin:10px 0 0; color:var(--muted); font-weight:600; }
-  .leaflet-popup-content { font-size:13px; }
-  .leaflet-popup-content b.n { font-size:20px; }
-  .leaflet-popup-content .row button { font-size:12px; padding:3px 7px; }
+  :root {
+    --bg:#f6f7f9; --card:#ffffff; --fg:#14171c; --muted:#68707d; --faint:#9aa1ac; --line:#e4e7ec; --hover:#f0f2f5;
+    --accent:#2563eb; --accent-soft:#e8efff; --shadow:0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.08);
+    --radius:12px; --side:372px;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg:#121417; --card:#1b1e23; --fg:#eef0f3; --muted:#a0a7b2; --faint:#6b7280; --line:#2b3038; --hover:#23272e;
+    --accent:#6b9cff; --accent-soft:#1d2a45; --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  } }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.45 Inter, -apple-system, system-ui, sans-serif; }
+  .num, .kpi b, .hero b { font-variant-numeric:tabular-nums; }
+  #map { position:absolute; top:0; bottom:0; right:0; left:var(--side); }
+
+  /* ---------- sidebar ---------- */
+  .side { position:absolute; top:0; bottom:0; left:0; width:var(--side); z-index:1000; display:flex; flex-direction:column;
+          background:var(--bg); border-right:1px solid var(--line); }
+  .head { padding:16px 16px 10px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo { width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,#2563eb,#7c3aed); display:grid; place-items:center; color:#fff; font-weight:700; font-size:13px; }
+  .brand h1 { font-size:15px; margin:0; font-weight:600; letter-spacing:-.01em; }
+  .brand p { margin:0; font-size:12px; color:var(--muted); }
+  .search { position:relative; margin-top:12px; }
+  .search input { width:100%; padding:9px 12px 9px 34px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--fg); font:inherit; outline:none; }
+  .search input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .search svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--faint); }
+  .results { position:absolute; left:0; right:0; top:calc(100% + 4px); background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); max-height:280px; overflow:auto; z-index:5; }
+  .results:empty { display:none; }
+  .results div { padding:8px 12px; display:flex; justify-content:space-between; gap:8px; cursor:pointer; }
+  .results div:hover { background:var(--hover); }
+  .tabs { display:flex; gap:4px; padding:0 16px; border-bottom:1px solid var(--line); }
+  .tab { appearance:none; border:0; background:none; font:inherit; font-weight:500; color:var(--muted); padding:10px 10px 11px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tab.on { color:var(--fg); border-bottom-color:var(--accent); }
+  .tab .badge { font-size:11px; background:var(--hover); color:var(--muted); border-radius:10px; padding:1px 6px; margin-left:4px; }
+  .pane { flex:1; overflow:auto; padding:14px 16px 20px; display:none; }
+  .pane.on { display:block; }
+  .foot { padding:10px 16px; font-size:11px; color:var(--faint); border-top:1px solid var(--line); }
+
+  /* ---------- cards & controls ---------- */
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:13px; font-weight:600; margin:0; display:flex; align-items:center; gap:8px; }
+  .card h2 .sym { flex:none; }
+  .card .desc { font-size:12px; color:var(--muted); margin:4px 0 0; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .spread { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .btn { appearance:none; font:inherit; font-weight:500; font-size:13px; padding:8px 12px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+  .btn:hover { background:var(--hover); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary.on { box-shadow:0 0 0 3px var(--accent-soft); }
+  .btn.ghost { border-color:transparent; background:transparent; color:var(--accent); padding:6px 8px; }
+  .btn.sm { font-size:12px; padding:5px 9px; }
+  .switch { position:relative; width:34px; height:20px; flex:none; }
+  .switch input { opacity:0; width:0; height:0; position:absolute; }
+  .switch span { position:absolute; inset:0; background:var(--line); border-radius:20px; transition:.15s; cursor:pointer; }
+  .switch span::after { content:''; position:absolute; width:16px; height:16px; left:2px; top:2px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:.15s; }
+  .switch input:checked + span { background:var(--accent); }
+  .switch input:checked + span::after { transform:translateX(14px); }
+  .opts { margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); }
+  .layer.off .opts { display:none; }
+  .check { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:13px; cursor:pointer; }
+  .check input { accent-color:var(--accent); margin:0; }
+  .check .num { margin-left:auto; color:var(--faint); font-size:12px; }
+  .field { font-size:12px; color:var(--muted); margin-top:10px; }
+  .field input[type=number] { width:64px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); font:inherit; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  input[type=search].small { width:100%; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:13px; margin-top:8px; outline:none; }
+  .list { margin-top:6px; max-height:200px; overflow:auto; }
+  .list > div { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-radius:7px; font-size:13px; }
+  .list > div[data-brand], .list > div[data-off], .list > div[data-lun], .list > div[data-spot] { cursor:pointer; }
+  .list > div:hover { background:var(--hover); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { display:inline-flex; align-items:center; gap:2px; font-size:12px; font-weight:500; border-radius:14px; padding:3px 4px 3px 10px; color:#fff; }
+  .chip button { border:0; background:transparent; color:#fff; cursor:pointer; font-size:13px; padding:0 4px; }
+  .hint { font-size:12px; color:var(--muted); }
+  i.dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex:none; }
+  i.sqr { display:inline-block; width:10px; height:10px; border-radius:2px; flex:none; outline:1.5px solid #0d2a5c; outline-offset:-1px; }
+  .scale { display:flex; height:8px; border-radius:4px; overflow:hidden; margin-top:8px; }
+  .scale span { flex:1; }
+  .scale-l { display:flex; justify-content:space-between; font-size:11px; color:var(--faint); margin-top:4px; }
+
+  /* ---------- analysis ---------- */
+  .empty { text-align:center; padding:26px 12px; }
+  .empty .ring { width:64px; height:64px; margin:0 auto 12px; border-radius:50%; border:2px dashed var(--accent); display:grid; place-items:center; color:var(--accent); }
+  .empty h3 { margin:0 0 4px; font-size:15px; }
+  .radius-ctl { display:flex; align-items:center; gap:10px; margin-top:12px; }
+  .radius-ctl b { min-width:56px; text-align:right; font-variant-numeric:tabular-nums; }
+  .hero { display:flex; align-items:baseline; gap:8px; }
+  .hero b { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.1; }
+  .hero span { color:var(--muted); }
+  .kpis { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:12px; }
+  .kpi { background:var(--bg); border-radius:9px; padding:8px 10px; }
+  .kpi b { display:block; font-size:17px; font-weight:600; }
+  .kpi span { font-size:11px; color:var(--muted); line-height:1.25; display:block; }
+  .kpi.em { background:var(--accent-soft); }
+  .kpi.em b { color:var(--accent); }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .bars > div { display:grid; grid-template-columns:96px 1fr 28px; align-items:center; gap:8px; font-size:12px; padding:3px 0; cursor:pointer; }
+  .bars .bar { height:8px; border-radius:4px; background:var(--hover); overflow:hidden; }
+  .bars .bar i { display:block; height:100%; border-radius:4px; }
+  .bars .lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  details.fold { border-top:1px solid var(--line); padding-top:8px; margin-top:10px; }
+  details.fold summary { cursor:pointer; list-style:none; font-size:13px; font-weight:500; display:flex; justify-content:space-between; }
+  details.fold summary::after { content:'›'; color:var(--faint); transition:.15s; }
+  details.fold[open] summary::after { transform:rotate(90deg); }
+  .exports { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+
+  /* ---------- spots ---------- */
+  .spot { display:grid; grid-template-columns:30px 1fr auto; gap:10px; align-items:center; padding:10px; border-radius:10px; cursor:pointer; }
+  .spot:hover { background:var(--hover); }
+  .rk { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:12px; background:var(--hover); }
+  .rk.top { background:#ffd600; color:#111; }
+  .spot .t { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .spot .s { font-size:12px; color:var(--muted); }
+  .spot .v { text-align:right; font-size:13px; font-weight:600; }
+  .spot .v small { display:block; font-weight:400; color:var(--faint); font-size:11px; }
+
+  /* ---------- map overlays ---------- */
+  .legend { position:absolute; right:12px; bottom:28px; z-index:900; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+            padding:10px 12px; font-size:12px; width:220px; }
+  .legend .scale { margin-top:6px; }
+  .legend .keys { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; margin-top:10px; }
+  .legend .keys span { display:flex; align-items:center; gap:6px; color:var(--muted); }
+  .leaflet-control-zoom { border:0 !important; box-shadow:var(--shadow) !important; }
+  .leaflet-control-zoom a { background:var(--card) !important; color:var(--fg) !important; border-color:var(--line) !important; }
+  .leaflet-popup-content-wrapper { border-radius:12px; box-shadow:var(--shadow); background:var(--card); color:var(--fg); }
+  .leaflet-popup-tip { background:var(--card); }
+  .leaflet-popup-content { margin:14px 16px; font:13px/1.45 Inter, system-ui, sans-serif; min-width:220px; }
+  .pop .tag { display:inline-block; font-size:11px; font-weight:600; letter-spacing:.02em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .pop h4 { margin:0; font-size:14px; font-weight:600; }
+  .pop .addr { color:var(--muted); font-size:12px; }
+  .pop .big { margin:8px 0 2px; } .pop .big b { font-size:22px; font-weight:700; } .pop .big span { color:var(--muted); }
+  .pop .meta { color:var(--muted); font-size:12px; }
+  .pop .acts { display:flex; gap:6px; align-items:center; margin-top:10px; }
+  .pop .acts a { font-size:12px; color:var(--accent); text-decoration:none; margin-left:auto; }
   .picking #map { cursor:crosshair; }
-  .off-sq { transform:scale(var(--offscale, 1)); transform-origin:center; box-sizing:border-box; border:2px solid #fff; outline:1.5px solid #0d2a5c; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.35); }
-  .spot-pin { background:#111; color:#fff; border:2px solid #ffd600; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
-              width:26px; height:26px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.4); }
-  .spot-pin span { transform:rotate(45deg); font:700 12px/1 -apple-system, system-ui, sans-serif; }
+  .leaflet-tile-pane { filter:grayscale(1) contrast(.85) brightness(1.06); }
+  @media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter:grayscale(1) invert(1) contrast(.8) brightness(.95); } }
+  .off-sq { transform:scale(var(--offscale, 1)); transform-origin:center; border:2px solid #fff; outline:1.5px solid #0d2a5c; border-radius:3px; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .spot-pin { background:#111827; color:#fff; border:2px solid #fff; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+              width:26px; height:26px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .spot-pin span { transform:rotate(45deg); font:700 11px/1 Inter, system-ui, sans-serif; }
   .spot-pin.top3 { background:#ffd600; color:#111; border-color:#111; }
-  .spotlist .rk { display:inline-block; min-width:20px; font-weight:700; }
-  @media (max-width:600px) { .panel { left:8px; right:8px; top:auto; bottom:8px; width:auto; max-width:none; max-height:55vh; } }
+
+  /* ---------- phone: sidebar becomes a bottom sheet ---------- */
+  @media (max-width:720px) {
+    :root { --side:0px; }
+    #map { left:0; bottom:46vh; }
+    .side { top:auto; height:46vh; width:100%; border-right:0; border-top:1px solid var(--line); border-radius:14px 14px 0 0; box-shadow:var(--shadow); }
+    .legend { display:none; }
+  }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div class="panel">
-  <h1>Квартири в будинках Києва</h1>
-  <div class="sub">Квартири: municipal.kiev.ua · новобудови: lun.ua · комерційна нерухомість: office.com.ua · магазини та координати: © OpenStreetMap</div>
-  <input id="q" type="search" placeholder="Пошук адреси, напр. Панча 11А" autocomplete="off">
-  <div id="results" class="list"></div>
 
-  <details id="secSpots" open>
-    <summary>Найкращі місця для мінімаркету</summary>
-    <label><input id="showSpots" type="checkbox" checked> показувати на мапі</label>
-    <div class="hint">Бал = квартири в радіусі 500 м ÷ (конкуренти в 500 м + 1). Конкуренти: мінімаркети, супермаркети, гіпермаркети, ринки. Мінімум 1 500 квартир поруч, місця щонайменше за 800 м одне від одного. Клацніть, щоб відкрити радіус.</div>
-    <div class="list spotlist" id="spotlist" style="max-height:220px"></div>
-  </details>
-
-  <details id="secRadius" open>
-    <summary>Радіус</summary>
-    <div class="row">
-      <button id="pick">📍 Обрати центр на мапі</button>
-      <button id="clearR">Скинути</button>
+<aside class="side">
+  <div class="head">
+    <div class="brand">
+      <div class="logo">KY</div>
+      <div><h1>Київ: житло та конкуренти</h1><p>Аналіз локації для мінімаркету</p></div>
     </div>
-    <div class="hint">Натисніть кнопку і клацніть на мапі, або «Радіус звідси» у картці будь-якого об'єкта. Центр можна перетягувати.</div>
-    <label>Радіус: <b id="rv">500</b> м</label>
-    <input id="r" type="range" min="100" max="1000" step="50" value="500">
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Пошук адреси, напр. Панча 11А" autocomplete="off">
+      <div id="results" class="results"></div>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="analysis">Аналіз</button>
+    <button class="tab" data-tab="layers">Шари</button>
+    <button class="tab" data-tab="spots">Місця <span class="badge" id="spotCount"></span></button>
+  </nav>
+
+  <!-- ===== Analysis ===== -->
+  <section class="pane on" id="pane-analysis">
+    <div class="card">
+      <div class="spread">
+        <h2>Радіус</h2>
+        <div class="row"><button class="btn primary sm" id="pick">◎ Обрати центр</button><button class="btn sm" id="clearR">Скинути</button></div>
+      </div>
+      <div class="radius-ctl"><input id="r" type="range" min="100" max="1000" step="50" value="500"><b><span id="rv">500</span> м</b></div>
+    </div>
     <div id="rstats"></div>
-  </details>
+  </section>
 
-  <details id="secLun" open>
-    <summary>Новобудови (ЛУН)</summary>
-    <label><input id="showLun" type="checkbox" checked> показувати ЖК</label>
-    <div class="cats" id="lunStatus"></div>
-    <div class="hint">Здані ЖК можуть уже бути серед будинків municipal.kiev.ua, тому в радіусі їх квартири показано окремо, а не додано до загальної суми.</div>
-  </details>
+  <!-- ===== Layers ===== -->
+  <section class="pane" id="pane-layers">
+    <div class="card layer" id="L-b">
+      <div class="spread"><h2><i class="dot sym" style="background:#ff7043"></i>Житлові будинки</h2>
+        <label class="switch"><input id="showB" type="checkbox" checked><span></span></label></div>
+      <p class="desc">Кількість квартир · municipal.kiev.ua</p>
+      <div class="scale" id="scaleB"></div><div class="scale-l"><span>1</span><span>20</span><span>60</span><span>120</span><span>250+</span></div>
+      <div class="opts">
+        <div class="field">Квартир від <b id="minv">0</b> до <b id="maxv">будь-яка</b></div>
+        <input id="min" type="range" min="0" max="500" step="10" value="0">
+        <input id="max" type="range" min="10" max="1000" step="10" value="1000">
+        <label class="check"><input id="approx" type="checkbox" checked> Приблизні координати</label>
+        <label class="check"><input id="nodata" type="checkbox"> Будинки без даних</label>
+      </div>
+    </div>
 
-  <details id="secOffice" open>
-    <summary>Комерційна нерухомість (office.com.ua)</summary>
-    <label><input id="showOffice" type="checkbox" checked> показувати об'єкти</label>
-    <div class="cats" id="officeCls"></div>
-    <label>Оцінка людей: площа ÷ <input id="perM2" type="number" min="1" max="50" step="0.5" value="3" style="width:56px"> м² на людину</label>
-    <div class="hint">Для приміщень у ЖК сайт вказує площу всього комплексу, тому людей для них не рахуємо.</div>
-  </details>
+    <div class="card layer" id="L-l">
+      <div class="spread"><h2><i class="dot sym" style="background:#d32f2f"></i>Новобудови</h2>
+        <label class="switch"><input id="showLun" type="checkbox" checked><span></span></label></div>
+      <p class="desc">ЖК за статусом будівництва · lun.ua</p>
+      <div class="opts" id="lunStatus"></div>
+    </div>
 
-  <details id="secStores" open>
-    <summary>Конкуренти: продуктові магазини</summary>
-    <label><input id="showStores" type="checkbox" checked> показувати магазини</label>
-    <div class="cats" id="cats"></div>
-    <input id="bq" type="search" placeholder="Підсвітити мережу: АТБ, Сільпо, Фора…" autocomplete="off">
-    <div id="bresults" class="list"></div>
-    <div id="chips"></div>
-    <label><input id="onlyHl" type="checkbox"> показувати лише підсвічені мережі</label>
-  </details>
+    <div class="card layer" id="L-o">
+      <div class="spread"><h2><i class="sqr sym" style="background:#0d47a1"></i>Комерційна нерухомість</h2>
+        <label class="switch"><input id="showOffice" type="checkbox" checked><span></span></label></div>
+      <p class="desc">БЦ, окремі будівлі, коворкінги · office.com.ua</p>
+      <div class="opts">
+        <div id="officeCls"></div>
+        <div class="field">Людей: площа ÷ <input id="perM2" type="number" min="1" max="50" step="0.5" value="3"> м²</div>
+        <p class="hint" style="margin:6px 0 0">Для приміщень у ЖК площа — весь комплекс, людей не рахуємо.</p>
+      </div>
+    </div>
 
-  <details id="secFilter">
-    <summary>Фільтри будинків</summary>
-    <label>Квартир від <b id="minv">0</b> до <b id="maxv">будь-яка</b></label>
-    <input id="min" type="range" min="0" max="500" step="10" value="0">
-    <input id="max" type="range" min="10" max="1000" step="10" value="1000">
-    <label><input id="approx" type="checkbox" checked> показувати приблизні координати</label>
-    <label><input id="nodata" type="checkbox"> показувати будинки без даних</label>
-  </details>
-  <div class="legend" id="legend"></div>
-  <div class="stats" id="stats"></div>
-</div>
+    <div class="card layer" id="L-s">
+      <div class="spread"><h2><i class="dot sym" style="background:#5e35b1"></i>Продуктові магазини</h2>
+        <label class="switch"><input id="showStores" type="checkbox" checked><span></span></label></div>
+      <p class="desc">Конкуренти · OpenStreetMap</p>
+      <div class="opts">
+        <div id="cats"></div>
+        <input id="bq" class="small" type="search" placeholder="Підсвітити мережу: АТБ, Сільпо, Фора…" autocomplete="off">
+        <div id="bresults" class="list"></div>
+        <div id="chips" class="chips"></div>
+        <label class="check"><input id="onlyHl" type="checkbox"> Лише підсвічені мережі</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Spots ===== -->
+  <section class="pane" id="pane-spots">
+    <div class="card">
+      <div class="spread"><h2>Найкращі місця для мінімаркету</h2>
+        <label class="switch"><input id="showSpots" type="checkbox" checked><span></span></label></div>
+      <p class="desc">Квартири в 500 м ÷ (конкуренти в 500 м + 1). Конкуренти: мінімаркети, супермаркети, гіпермаркети, ринки. Від 1 500 квартир поруч, місця щонайменше за 800 м одне від одного.</p>
+    </div>
+    <div id="spotlist"></div>
+  </section>
+
+  <div class="foot">Дані: municipal.kiev.ua · lun.ua · office.com.ua · © OpenStreetMap</div>
+</aside>
+
+<div class="legend" id="legend"></div>
+
 <script>
 const B = (window.BUILDINGS || []).map(([lat,lon,street,house,org,apts,date,m], i) => ({i,lat,lon,street,house,org,apts,date,m}));
 const LUN = (window.LUN || []).map(([lat,lon,name,addr,apts,cls,st,date,dev,url,houses,aB,aU,aS,hB,hU,hS], i) => ({i,lat,lon,name,addr,apts,cls,st,date,dev,url,houses,aB,aU,aS,hB,hU,hS}));
-const LUN_ST = { built:['#00897b','здано'], partial:['#7cb342','частково здано'], building:['#fb8c00','будується'], frozen:['#757575','заморожено / зупинено'] };
+const LUN_ST = { built:['#0f9d76','здано'], partial:['#7cb342','частково здано'], building:['#f59e0b','будується'], frozen:['#8b95a1','заморожено / зупинено'] };
 const OFF = (window.OFFICES || []).map(([lat,lon,name,addr,cls,area,district,url,cost,tr], i) => ({i,lat,lon,name,addr,cls,area,district,url,cost,tr}));
 const OFF_CLS = { class_a:'Клас A', class_b_plus:'Клас B+', class_b:'Клас B', class_c:'Клас C', separated_building:'Окрема будівля',
                   smart_offices:'Смарт-офіси / коворкінг', non_residential_fund:'Нежитлове в ЖК' };
 const OFF_COLOR = '#0d47a1', OFF_COLOR_ZHK = '#64b5f6';
 const isZhk = o => o.cls === 'non_residential_fund';
-const people = o => isZhk(o) || !o.area ? null : Math.round(o.area / perM2);
 const SPOTS = (window.SPOTS || []).map(([lat,lon,score,apts,stores,nearest,nb,lunBuilt,lunBuilding,near], i) => ({rank:i+1,lat,lon,score,apts,stores,nearest,nb,lunBuilt,lunBuilding,near}));
 const S = (window.STORES || []).map(([lat,lon,name,brand,cat], i) => ({i,lat,lon,name,brand,cat}));
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => n.toLocaleString('uk');
+const fmt = n => Number(n).toLocaleString('uk');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -148,14 +284,28 @@ function downloadCsv(name, rows) {
   const a = Object.assign(document.createElement('a'), { href:URL.createObjectURL(blob), download:name });
   a.click(); URL.revokeObjectURL(a.href);
 }
+let perM2 = +store.get('kam-perm2', 3) || 3;
+const people = o => isZhk(o) || !o.area ? null : Math.round(o.area / perM2);
+let offOn = new Set(store.get('kam-offcls', Object.keys(OFF_CLS)));
 
-// ---------- building colours ----------
-const BINS = [[0,'#9e9e9e','немає даних'],[1,'#4caf50','1–20'],[21,'#cddc39','21–60'],[61,'#ffc107','61–120'],[121,'#ff7043','121–250'],[251,'#d32f2f','250+']];
+// ---------- tabs ----------
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + name));
+  store.set('kam-tab', name);
+}
+showTab(store.get('kam-tab', 'analysis'));
+
+// ---------- colours ----------
+const BINS = [[0,'#b0b7c3','немає даних'],[1,'#22c55e','1–20'],[21,'#a3d63a','21–60'],[61,'#fbbf24','61–120'],[121,'#f97316','121–250'],[251,'#dc2626','250+']];
 const binColor = a => a == null ? BINS[0][1] : BINS.slice(1).reduce((c,[lo,col]) => a >= lo ? col : c, BINS[1][1]);
+const scaleHtml = BINS.slice(1).map(([, c]) => `<span style="background:${c}"></span>`).join('');
+$('scaleB').innerHTML = scaleHtml;
 
 // ---------- stores: categories & highlighted brands ----------
-const STORE_COLOR = '#5e35b1';
-const HL_COLORS = ['#d81b60','#1e88e5','#f4511e','#00897b','#8e24aa','#6d4c41','#3949ab','#c0ca33','#00acc1','#e53935'];
+const STORE_COLOR = '#6d28d9';
+const HL_COLORS = ['#db2777','#2563eb','#ea580c','#0d9488','#9333ea','#78350f','#4338ca','#65a30d','#0891b2','#dc2626'];
 const CATS = [...S.reduce((m, s) => m.set(s.cat, (m.get(s.cat) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
 const DEFAULT_CATS = ['Супермаркет','Продукти / мінімаркет','Гіпермаркет / універмаг','Ринок'];
 let catsOn = new Set(store.get('kam-cats', DEFAULT_CATS));
@@ -164,21 +314,17 @@ let hl = store.get('kam-brands', []);
 const BRANDS = [...S.reduce((m, s) => s.brand ? m.set(s.brand, (m.get(s.brand) || 0) + 1) : m, new Map())].sort((a, b) => b[1] - a[1]);
 hl = hl.filter(b => BRANDS.some(([x]) => x === b));
 const hlColor = b => HL_COLORS[hl.indexOf(b) % HL_COLORS.length];
-$('cats').innerHTML = CATS.map(([c, n]) => `<label><input type="checkbox" data-cat="${esc(c)}" ${catsOn.has(c) ? 'checked' : ''}> ${esc(c)} <span class="num">${fmt(n)}</span></label>`).join('');
+const check = (attr, key, on, label, n, sym = '') => `<label class="check"><input type="checkbox" ${attr}="${esc(key)}" ${on ? 'checked' : ''}>${sym}${esc(label)}<span class="num">${fmt(n)}</span></label>`;
+$('cats').innerHTML = CATS.map(([c, n]) => check('data-cat', c, catsOn.has(c), c, n)).join('');
 $('lunStatus').innerHTML = Object.entries(LUN_ST).map(([k, [c, l]]) => { const n = LUN.filter(x => x.st === k).length;
-  return n ? `<label><input type="checkbox" data-st="${k}" ${lunOn.has(k) ? 'checked' : ''}>${l} <span class="num">${fmt(n)}</span></label>` : ''; }).join('');
+  return n ? check('data-st', k, lunOn.has(k), l, n, `<i class="dot" style="background:#fff;border:3px solid ${c}"></i>`) : ''; }).join('');
 $('lunStatus').addEventListener('change', e => { const k = e.target.dataset.st; if (!k) return;
   e.target.checked ? lunOn.add(k) : lunOn.delete(k); store.set('kam-lun2', [...lunOn]); render(); });
-$('cats').addEventListener('change', e => {
-  const c = e.target.dataset.cat; if (!c) return;
-  e.target.checked ? catsOn.add(c) : catsOn.delete(c); store.set('kam-cats', [...catsOn]); render();
-});
-function toggleBrand(b, on) {
-  hl = hl.filter(x => x !== b); if (on) hl.push(b);
-  store.set('kam-brands', hl); renderChips(); render();
-}
+$('cats').addEventListener('change', e => { const c = e.target.dataset.cat; if (!c) return;
+  e.target.checked ? catsOn.add(c) : catsOn.delete(c); store.set('kam-cats', [...catsOn]); render(); });
+function toggleBrand(b, on) { hl = hl.filter(x => x !== b); if (on) hl.push(b); store.set('kam-brands', hl); renderChips(); render(); }
 function renderChips() {
-  $('chips').innerHTML = hl.map(b => `<span class="chip" style="background:${hlColor(b)}"><span>${esc(b)}</span><button data-brand="${esc(b)}" title="Прибрати">✕</button></span>`).join('');
+  $('chips').innerHTML = hl.map(b => `<span class="chip" style="background:${hlColor(b)}">${esc(b)}<button data-brand="${esc(b)}" title="Прибрати">✕</button></span>`).join('');
 }
 $('chips').onclick = e => { const b = e.target.closest('button[data-brand]'); if (b) toggleBrand(b.dataset.brand, false); };
 $('bq').addEventListener('input', e => {
@@ -188,68 +334,70 @@ $('bq').addEventListener('input', e => {
     || (w ? '<div class="hint">Не знайдено</div>' : '');
 });
 $('bresults').onclick = e => { const d = e.target.closest('[data-brand]'); if (d) { toggleBrand(d.dataset.brand, !hl.includes(d.dataset.brand)); $('bq').dispatchEvent(new Event('input')); } };
-
-// ---------- map ----------
-const map = L.map('map', { preferCanvas:true }).setView([50.45, 30.52], 11);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap contributors' }).addTo(map);
-let perM2 = +store.get('kam-perm2', 3) || 3;
-let offOn = new Set(store.get('kam-offcls', Object.keys(OFF_CLS)));
-const bLayer = L.layerGroup().addTo(map), lLayer = L.layerGroup().addTo(map), oLayer = L.layerGroup().addTo(map), sLayer = L.layerGroup().addTo(map);
-const MATCH = { e:'точна адреса', b:'приблизно (основний номер)', s:'дуже приблизно (центр вулиці)' };
-const bPopup = b => `<div>${esc(b.street)}, ${esc(b.house)}</div>
-  <div><b class="n">${b.apts ?? '—'}</b> квартир</div>
-  <div style="color:#888">${esc(b.org)}${b.date ? '<br>паспорт ' + esc(b.date) : ''}<br>${MATCH[b.m]}</div>
-  <div class="row"><button data-act="radius" data-ll="${b.lat},${b.lon}">◎ Радіус звідси</button></div>`;
-const sPopup = s => `<div><b>${esc(s.name || s.brand || 'Магазин')}</b></div>
-  <div style="color:#888">${esc(s.cat)}${s.brand && s.brand !== s.name ? ' · ' + esc(s.brand) : ''}</div>
-  <div class="row"><button data-act="radius" data-ll="${s.lat},${s.lon}">◎ Радіус звідси</button>
-  ${s.brand ? `<button data-act="brand" data-brand="${esc(s.brand)}">${hl.includes(s.brand) ? 'Зняти підсвітку' : 'Підсвітити мережу'}</button>` : ''}</div>`;
-B.forEach(b => {
-  b.marker = L.circleMarker([b.lat, b.lon], { radius:3 }).bindPopup(() => bPopup(b));
-  b.key = (b.street + ' ' + b.house).toLowerCase().replace(/[^0-9a-zа-яіїєґ']+/g, ' ');
-});
-const lPopup = c => `<div><b>${esc(c.name)}</b> <span style="color:${LUN_ST[c.st][0]}">● ${LUN_ST[c.st][1]}</span></div>
-  <div style="color:#888">${esc(c.addr)}</div>
-  <div><b class="n">${c.apts == null ? '—' : fmt(c.apts)}</b> квартир${c.houses ? ` · ${esc(c.houses)} буд.` : ''}</div>
-  ${c.st === 'partial' || (c.hS && c.st !== 'frozen') || (c.hU && c.hB) ? `<div>${[
-      c.hB && `збудовано ${c.hB} буд.${c.apts ? ` (${fmt(c.aB)} кв.)` : ''}`,
-      c.hU && `будується ${c.hU}${c.apts ? ` (${fmt(c.aU)} кв.)` : ''}`,
-      c.hS && `зупинено ${c.hS}${c.apts ? ` (${fmt(c.aS)} кв.)` : ''}`].filter(Boolean).join(' · ')}</div>` : ''}
-  <div style="color:#888">${[c.cls, c.date && 'здача ' + c.date, c.dev].filter(Boolean).map(esc).join(' · ')}</div>
-  <div class="row"><button data-act="radius" data-ll="${c.lat},${c.lon}">◎ Радіус звідси</button>
-  <a href="https://lun.ua${esc(c.url)}" target="_blank" rel="noopener">на ЛУН ↗</a></div>`;
-LUN.forEach(c => { c.marker = L.circleMarker([c.lat, c.lon], { radius:6 }).bindPopup(() => lPopup(c)); });
-S.forEach(s => { s.marker = L.circleMarker([s.lat, s.lon], { radius:4 }).bindPopup(() => sPopup(s)); });
-const oPopup = o => `<div><b>${esc(o.name)}</b> <span style="color:#888">${esc(OFF_CLS[o.cls] || o.cls)}</span></div>
-  <div style="color:#888">${esc(o.addr)}${o.district ? ' · ' + esc(o.district) + ' р-н' : ''}</div>
-  <div><b class="n">${fmt(o.area)}</b> м² загальна площа${isZhk(o) ? ' (весь ЖК)' : ''}</div>
-  <div>${isZhk(o) ? 'людей: не оцінюється (площа всього ЖК)' : `≈ <b>${fmt(people(o))}</b> людей (площа ÷ ${perM2})`}</div>
-  ${o.cost ? `<div style="color:#888">${esc(o.tr)} від ${esc(o.cost)} $/м²</div>` : ''}
-  <div class="row"><button data-act="radius" data-ll="${o.lat},${o.lon}">◎ Радіус звідси</button>
-  <a href="https://office.com.ua${esc(o.url)}" target="_blank" rel="noopener">на office.com.ua ↗</a></div>`;
-// squares, in their own pane above all round markers, so a property never hides under a building dot
-map.createPane('offices').style.zIndex = 450;
-const offIcon = o => { const px = Math.round(isZhk(o) ? 12 : Math.min(10 + Math.sqrt(o.area) / 12, 26));
-  return L.divIcon({ className:'', iconSize:[px, px], iconAnchor:[px / 2, px / 2], popupAnchor:[0, -px / 2],
-    html:`<div class="off-sq" style="width:${px}px;height:${px}px;background:${isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR}"></div>` }); };
-// shrink squares when zoomed out so they don't cover the buildings
-const offScale = () => map.getContainer().style.setProperty('--offscale', String({ 10:.35, 11:.4, 12:.5, 13:.6, 14:.8 }[map.getZoom()] ?? (map.getZoom() < 10 ? .3 : 1)));
-map.on('zoomend', offScale); offScale();
-OFF.forEach(o => { o.marker = L.marker([o.lat, o.lon], { icon: offIcon(o), pane:'offices', title:o.name }).bindPopup(() => oPopup(o)); });
 $('officeCls').innerHTML = Object.entries(OFF_CLS).map(([k, l]) => { const n = OFF.filter(o => o.cls === k).length;
-  return n ? `<label><input type="checkbox" data-ocls="${k}" ${offOn.has(k) ? 'checked' : ''}><i class="dot" style="border-radius:2px;background:${k === 'non_residential_fund' ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${l} <span class="num">${fmt(n)}</span></label>` : ''; }).join('');
+  return n ? check('data-ocls', k, offOn.has(k), l, n, `<i class="sqr" style="background:${k === 'non_residential_fund' ? OFF_COLOR_ZHK : OFF_COLOR}"></i>`) : ''; }).join('');
 $('officeCls').addEventListener('change', e => { const k = e.target.dataset.ocls; if (!k) return;
   e.target.checked ? offOn.add(k) : offOn.delete(k); store.set('kam-offcls', [...offOn]); render(); });
 $('perM2').value = perM2;
 $('perM2').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v > 0) { perM2 = v; store.set('kam-perm2', v); render(); } });
+// collapse a layer card's options when its switch is off
+[['showB','L-b'],['showLun','L-l'],['showOffice','L-o'],['showStores','L-s']].forEach(([sw, card]) => {
+  const upd = () => $(card).classList.toggle('off', !$(sw).checked); $(sw).addEventListener('input', upd); upd(); });
+
+// ---------- map ----------
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const map = L.map('map', { preferCanvas:true, zoomControl:false }).setView([50.45, 30.52], 11);
+L.control.zoom({ position:'topright' }).addTo(map);
+// OSM tiles, toned down with a CSS filter (no third-party key needed) so the data stands out
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap contributors' }).addTo(map);
+const bLayer = L.layerGroup().addTo(map), lLayer = L.layerGroup().addTo(map), oLayer = L.layerGroup().addTo(map), sLayer = L.layerGroup().addTo(map);
+const MATCH = { e:'точна адреса', b:'приблизно (основний номер)', s:'дуже приблизно (центр вулиці)' };
+const radiusBtn = (lat, lon, label = '◎ Радіус звідси') => `<button class="btn sm primary" data-act="radius" data-ll="${lat},${lon}">${label}</button>`;
+const bPopup = b => `<div class="pop"><span class="tag">Житловий будинок</span><h4>${esc(b.street)}, ${esc(b.house)}</h4>
+  <div class="big"><b>${b.apts ?? '—'}</b> <span>квартир</span></div>
+  <div class="meta">${esc(b.org)}${b.date ? ' · паспорт ' + esc(b.date) : ''}<br>${MATCH[b.m]}</div>
+  <div class="acts">${radiusBtn(b.lat, b.lon)}</div></div>`;
+const sPopup = s => `<div class="pop"><span class="tag">${esc(s.cat)}</span><h4>${esc(s.name || s.brand || 'Магазин')}</h4>
+  ${s.brand && s.brand !== s.name ? `<div class="addr">мережа ${esc(s.brand)}</div>` : ''}
+  <div class="acts">${radiusBtn(s.lat, s.lon)}
+  ${s.brand ? `<button class="btn sm" data-act="brand" data-brand="${esc(s.brand)}">${hl.includes(s.brand) ? 'Зняти підсвітку' : 'Підсвітити мережу'}</button>` : ''}</div></div>`;
+const lPopup = c => `<div class="pop"><span class="tag" style="color:${LUN_ST[c.st][0]}">● ${LUN_ST[c.st][1]}</span><h4>${esc(c.name)}</h4>
+  <div class="addr">${esc(c.addr)}</div>
+  <div class="big"><b>${c.apts == null ? '—' : fmt(c.apts)}</b> <span>квартир${c.houses ? ` · ${esc(c.houses)} буд.` : ''}</span></div>
+  ${c.st === 'partial' || (c.hS && c.st !== 'frozen') || (c.hU && c.hB) ? `<div class="meta">${[
+      c.hB && `збудовано ${c.hB} буд.${c.apts ? ` (${fmt(c.aB)} кв.)` : ''}`,
+      c.hU && `будується ${c.hU}${c.apts ? ` (${fmt(c.aU)} кв.)` : ''}`,
+      c.hS && `зупинено ${c.hS}${c.apts ? ` (${fmt(c.aS)} кв.)` : ''}`].filter(Boolean).join(' · ')}</div>` : ''}
+  <div class="meta">${[c.cls, c.date && 'здача ' + c.date, c.dev].filter(Boolean).map(esc).join(' · ')}</div>
+  <div class="acts">${radiusBtn(c.lat, c.lon)}<a href="https://lun.ua${esc(c.url)}" target="_blank" rel="noopener">ЛУН ↗</a></div></div>`;
+const oPopup = o => `<div class="pop"><span class="tag">${esc(OFF_CLS[o.cls] || o.cls)}</span><h4>${esc(o.name)}</h4>
+  <div class="addr">${esc(o.addr)}${o.district ? ' · ' + esc(o.district) + ' р-н' : ''}</div>
+  <div class="big"><b>${isZhk(o) ? '—' : '≈ ' + fmt(people(o))}</b> <span>людей</span></div>
+  <div class="meta">${fmt(o.area)} м²${isZhk(o) ? ' — площа всього ЖК, людей не оцінюємо' : ` загальна площа ÷ ${perM2}`}${o.cost ? `<br>${esc(o.tr)} від ${esc(o.cost)} $/м²` : ''}</div>
+  <div class="acts">${radiusBtn(o.lat, o.lon)}<a href="https://office.com.ua${esc(o.url)}" target="_blank" rel="noopener">office.com.ua ↗</a></div></div>`;
+B.forEach(b => {
+  b.marker = L.circleMarker([b.lat, b.lon], { radius:3 }).bindPopup(() => bPopup(b));
+  b.key = (b.street + ' ' + b.house).toLowerCase().replace(/[^0-9a-zа-яіїєґ']+/g, ' ');
+});
+LUN.forEach(c => { c.marker = L.circleMarker([c.lat, c.lon], { radius:6 }).bindPopup(() => lPopup(c)); });
+S.forEach(s => { s.marker = L.circleMarker([s.lat, s.lon], { radius:4 }).bindPopup(() => sPopup(s)); });
+map.createPane('offices').style.zIndex = 450;
+const offIcon = o => { const px = Math.round(isZhk(o) ? 12 : Math.min(10 + Math.sqrt(o.area) / 12, 26));
+  return L.divIcon({ className:'', iconSize:[px, px], iconAnchor:[px / 2, px / 2], popupAnchor:[0, -px / 2],
+    html:`<div class="off-sq" style="width:${px}px;height:${px}px;background:${isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR}"></div>` }); };
+const offScale = () => map.getContainer().style.setProperty('--offscale', String({ 10:.35, 11:.4, 12:.5, 13:.6, 14:.8 }[map.getZoom()] ?? (map.getZoom() < 10 ? .3 : 1)));
+map.on('zoomend', offScale); offScale();
+let zPrev = map.getZoom();
+map.on('zoomend', () => { const z = map.getZoom(); if ((z <= 14) !== (zPrev <= 14) || z <= 14) render(); zPrev = z; });
+OFF.forEach(o => { o.marker = L.marker([o.lat, o.lon], { icon: offIcon(o), pane:'offices', title:o.name }).bindPopup(() => oPopup(o)); });
+
+// ---------- best spots ----------
 const spotLayer = L.layerGroup();
-const spotPopup = p => `<div><b>№${p.rank} місце для мінімаркету</b></div>
-  <div style="color:#888">біля ${esc(p.near)}</div>
-  <div><b class="n">${fmt(p.apts)}</b> квартир у 500 м · ${fmt(p.nb)} будинків</div>
-  <div>${p.stores ? `${fmt(p.stores)} конкурент(и) у 500 м` : 'жодного конкурента в 500 м'} · найближчий ${fmt(p.nearest)} м</div>
-  <div>бал ${fmt(p.score)} квартир на магазин</div>
-  ${p.lunBuilt || p.lunBuilding ? `<div style="color:#888">ЛУН поруч: здані ЖК ${fmt(p.lunBuilt)} кв., будуються ${fmt(p.lunBuilding)} кв.</div>` : ''}
-  <div class="row"><button data-act="radius" data-ll="${p.lat},${p.lon}">◎ Відкрити радіус 500 м</button></div>`;
+const spotPopup = p => `<div class="pop"><span class="tag">Місце №${p.rank} для мінімаркету</span><h4>біля ${esc(p.near)}</h4>
+  <div class="big"><b>${fmt(p.apts)}</b> <span>квартир у 500 м · ${fmt(p.nb)} будинків</span></div>
+  <div class="meta">${p.stores ? `${fmt(p.stores)} конкурент(и) у 500 м` : 'жодного конкурента в 500 м'} · найближчий ${fmt(p.nearest)} м<br>бал ${fmt(p.score)} квартир на магазин
+  ${p.lunBuilt || p.lunBuilding ? `<br>ЛУН поруч: збудовано ${fmt(p.lunBuilt)} кв., будується ${fmt(p.lunBuilding)} кв.` : ''}</div>
+  <div class="acts">${radiusBtn(p.lat, p.lon, '◎ Відкрити радіус 500 м')}</div></div>`;
 SPOTS.forEach(p => {
   p.marker = L.marker([p.lat, p.lon], { zIndexOffset:1000, title:`№${p.rank}`,
     icon: L.divIcon({ className:'', html:`<div class="spot-pin ${p.rank <= 3 ? 'top3' : ''}"><span>${p.rank}</span></div>`, iconSize:[26, 26], iconAnchor:[13, 30], popupAnchor:[0, -28] })
@@ -258,19 +406,20 @@ SPOTS.forEach(p => {
 });
 const toggleSpots = () => $('showSpots').checked ? spotLayer.addTo(map) : spotLayer.remove();
 $('showSpots').addEventListener('input', toggleSpots); toggleSpots();
-$('spotlist').innerHTML = SPOTS.map(p => `<div data-spot="${p.rank - 1}"><span><span class="rk">${p.rank}.</span>${esc(p.near)}</span>
-  <span class="num" title="квартир у 500 м / конкурентів">${fmt(p.apts)} / ${p.stores}</span></div>`).join('');
+$('spotCount').textContent = SPOTS.length;
+$('spotlist').innerHTML = SPOTS.map(p => `<div class="spot" data-spot="${p.rank - 1}">
+  <span class="rk ${p.rank <= 3 ? 'top' : ''}">${p.rank}</span>
+  <div style="min-width:0"><div class="t">${esc(p.near)}</div><div class="s">${p.stores ? `${p.stores} конкурент(и)` : 'без конкурентів'} · найближчий ${fmt(p.nearest)} м</div></div>
+  <div class="v num">${fmt(p.apts)}<small>квартир</small></div></div>`).join('');
 $('spotlist').onclick = e => { const d = e.target.closest('[data-spot]'); if (!d) return;
-  const p = SPOTS[+d.dataset.spot]; $('r').value = 500; $('rv').textContent = '500'; setCenter([p.lat, p.lon]); };
+  const p = SPOTS[+d.dataset.spot]; $('r').value = 500; $('rv').textContent = '500'; setCenter([p.lat, p.lon]); showTab('analysis'); };
 map.on('popupopen', e => e.popup.getElement().querySelectorAll('button[data-act]').forEach(btn => btn.onclick = () => {
-  if (btn.dataset.act === 'radius') { map.closePopup(); map.stop(); setTimeout(() => setCenter(btn.dataset.ll.split(',').map(Number)), 50); }
+  if (btn.dataset.act === 'radius') { map.closePopup(); map.stop(); showTab('analysis'); setTimeout(() => setCenter(btn.dataset.ll.split(',').map(Number)), 50); }
   if (btn.dataset.act === 'brand') { toggleBrand(btn.dataset.brand, !hl.includes(btn.dataset.brand)); map.closePopup(); }
 }));
 
-// keep fitted areas clear of the side panel (desktop) or bottom sheet (mobile)
-const panelPad = () => { const p = document.querySelector('.panel').getBoundingClientRect();
-  return innerWidth > 600 ? { paddingTopLeft:[p.right + 20, 20], paddingBottomRight:[20, 20] }
-                          : { paddingTopLeft:[20, 20], paddingBottomRight:[20, innerHeight - p.top + 20] }; };
+// map sits beside the sidebar on desktop, so only small padding is needed
+const panelPad = () => ({ padding:[30, 30] });
 
 // ---------- radius ----------
 let center = null, circle = null, centerMarker = null, picking = false;
@@ -278,66 +427,83 @@ const dist = (a, b) => map.distance(a, b);
 function setCenter(ll) {
   center = L.latLng(ll);
   if (!circle) {
-    circle = L.circle(center, { radius:+$('r').value, color:'#1a73e8', weight:2, fillOpacity:.06, interactive:false }).addTo(map);
+    circle = L.circle(center, { radius:+$('r').value, color:'#2563eb', weight:2, fillColor:'#2563eb', fillOpacity:.05, dashArray:'6 6', interactive:false }).addTo(map);
     centerMarker = L.marker(center, { draggable:true, title:'Перетягніть центр' }).addTo(map);
     centerMarker.on('drag', e => { center = e.latlng; circle.setLatLng(center); render(); });
   } else { circle.setLatLng(center); centerMarker.setLatLng(center); }
   circle.setRadius(+$('r').value);
   const fit = () => map.fitBounds(circle.getBounds(), panelPad());
-  map._animatingZoom ? map.once('zoomend', () => setTimeout(fit, 0)) : fit();   // don't fight a running zoom
+  map._animatingZoom ? map.once('zoomend', () => setTimeout(fit, 0)) : fit();
   stopPicking(); render();
 }
-function clearCenter() {
-  center = null; if (circle) { circle.remove(); centerMarker.remove(); circle = centerMarker = null; }
-  render();
-}
-function stopPicking() { picking = false; $('pick').classList.remove('on'); document.body.classList.remove('picking'); }
-$('pick').onclick = () => { picking = !picking; $('pick').classList.toggle('on', picking); document.body.classList.toggle('picking', picking); };
+function clearCenter() { center = null; if (circle) { circle.remove(); centerMarker.remove(); circle = centerMarker = null; } render(); }
+function stopPicking() { picking = false; $('pick').classList.remove('on'); document.body.classList.remove('picking'); $('pick').textContent = '◎ Обрати центр'; }
+$('pick').onclick = () => { picking = !picking; $('pick').classList.toggle('on', picking); document.body.classList.toggle('picking', picking);
+  $('pick').textContent = picking ? 'Клацніть на мапі…' : '◎ Обрати центр'; };
 $('clearR').onclick = clearCenter;
 map.on('click', e => { if (picking) setCenter(e.latlng); });
 $('r').addEventListener('input', () => { $('rv').textContent = fmt(+$('r').value); if (circle) circle.setRadius(+$('r').value); render(); });
 
 function radiusStats(inB, inS, inL, inO) {
-  if (!center) { $('rstats').innerHTML = ''; return; }
+  if (!center) {
+    $('rstats').innerHTML = `<div class="card empty"><div class="ring">◎</div><h3>Оберіть точку для аналізу</h3>
+      <p class="hint">Натисніть «Обрати центр» і клацніть на мапі, оберіть місце у вкладці «Місця», або натисніть «Радіус звідси» у картці будь-якого об'єкта.</p></div>`;
+    return;
+  }
   const withData = inB.filter(b => b.apts != null);
   const apts = withData.reduce((s, b) => s + b.apts, 0);
   const nearest = inS.length ? Math.min(...inS.map(s => s.d)) : null;
   const byBrand = new Map();
   for (const s of inS) { const k = s.brand || '(без мережі)'; byBrand.set(k, (byBrand.get(k) || 0) + 1); }
   const brands = [...byBrand].sort((a, b) => b[1] - a[1]);
-  const hlN = inS.filter(s => hl.includes(s.brand)).length;
-  $('rstats').innerHTML = `
-    <div class="kpi">
-      <div><b>${fmt(inB.length)}</b><span>будинків (з даними ${fmt(withData.length)})</span></div>
-      <div><b>${fmt(apts)}</b><span>квартир</span></div>
-      <div><b>${fmt(inS.length)}</b><span>магазинів-конкурентів${hl.length ? ` (підсвічених ${fmt(hlN)})` : ''}</span></div>
-      <div><b>${inS.length ? fmt(Math.round(apts / inS.length)) : '—'}</b><span>квартир на 1 магазин</span></div>
-      <div><b>${nearest == null ? '—' : fmt(Math.round(nearest)) + ' м'}</b><span>до найближчого магазину</span></div>
-      <div><b>${withData.length ? fmt(Math.round(apts / withData.length)) : '—'}</b><span>квартир на будинок</span></div>
-      ${LUN.length ? (() => { const sum = k => inL.reduce((s, c) => s + (c[k] || 0), 0);
-        const nb = inL.filter(c => c.hB).length, nu = inL.filter(c => c.hU).length;
-        return `<div style="border-color:${LUN_ST.built[0]}"><b>${fmt(sum('aB'))}</b><span>квартир у збудованих будинках ЖК (${fmt(nb)} ЖК)</span></div>
-        <div style="border-color:${LUN_ST.building[0]}"><b>${fmt(sum('aU'))}</b><span>квартир у будинках, що будуються (${fmt(nu)} ЖК)</span></div>`; })() : ''}
-      ${OFF.length ? (() => { const counted = inO.filter(o => !isZhk(o)), ppl = counted.reduce((s, o) => s + people(o), 0);
-        return `<div style="border-color:${OFF_COLOR}"><b>${fmt(ppl)}</b><span>≈ людей у комерційній нерухомості (площа ÷ ${perM2}; ${fmt(counted.length)} об'єктів)</span></div>
-        <div style="border-color:${OFF_COLOR_ZHK}"><b>${fmt(inO.length - counted.length)}</b><span>нежитлових приміщень у ЖК (без оцінки)</span></div>`; })() : ''}
-    </div>
-    ${inO.length ? `<h3>Комерційна нерухомість у радіусі</h3><div class="list">${[...inO].sort((a, b) => (people(b) ?? -1) - (people(a) ?? -1)).map(o =>
-      `<div data-off="${o.i}" style="cursor:pointer"><span><i class="dot" style="background:${isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${esc(o.name)}</span><span class="num">${people(o) == null ? '—' : '≈ ' + fmt(people(o))}</span></div>`).join('')}</div>` : ''}
-    ${inL.length ? `<h3>Новобудови в радіусі</h3><div class="list">${[...inL].sort((a, b) => (b.apts || 0) - (a.apts || 0)).map(c =>
-      `<div data-lun="${c.i}" style="cursor:pointer"><span><i class="dot" style="background:${LUN_ST[c.st][0]}"></i>${esc(c.name)}</span><span class="num">${c.apts == null ? '—' : fmt(c.apts)}</span></div>`).join('')}</div>` : ''}
-    ${inS.length ? `<h3>Магазини в радіусі (клацніть мережу, щоб підсвітити)</h3>
-    <div class="list" id="rbrands">${brands.map(([b, n]) => `<div ${b !== '(без мережі)' ? `data-brand="${esc(b)}"` : ''}>
-      <span>${hl.includes(b) ? `<i class="sq" style="background:${hlColor(b)}"></i>` : ''}${esc(b)}</span><span class="num">${fmt(n)}</span></div>`).join('')}</div>` : ''}
-    <div class="row"><button id="csvB">⬇ CSV будинків</button><button id="csvS">⬇ CSV магазинів</button>${inL.length ? '<button id="csvL">⬇ CSV ЖК</button>' : ''}${inO.length ? '<button id="csvO">⬇ CSV комерційної</button>' : ''}</div>`;
-  $('rstats').querySelectorAll('[data-off]').forEach(d => d.onclick = () => { const o = OFF[+d.dataset.off]; map.setView([o.lat, o.lon], Math.max(map.getZoom(), 16)); o.marker.openPopup(); });
-  if ($('csvO')) $('csvO').onclick = () => downloadCsv(`komertsiyna_${$('r').value}m.csv`, [['назва','адреса','тип','площа_м2','людей_оцінка','м2_на_людину','район','відстань_м','lat','lon','office.com.ua']]
-      .concat([...inO].sort((a, b) => a.d - b.d).map(o => [o.name, o.addr, OFF_CLS[o.cls] || o.cls, o.area, people(o) ?? '', isZhk(o) ? '' : perM2, o.district, Math.round(o.d), o.lat, o.lon, 'https://office.com.ua' + o.url])));
-  $('rstats').querySelectorAll('[data-lun]').forEach(d => d.onclick = () => { const c = LUN[+d.dataset.lun]; map.setView([c.lat, c.lon], Math.max(map.getZoom(), 16)); c.marker.openPopup(); });
-  if ($('csvL')) $('csvL').onclick = () => downloadCsv(`zhk_${$('r').value}m.csv`, [['ЖК','адреса','квартир','статус','кв. збудовано','кв. будується','кв. зупинено','клас','здача','забудовник','відстань_м','lat','lon','lun']]
-      .concat([...inL].sort((a, b) => a.d - b.d).map(c => [c.name, c.addr, c.apts ?? '', LUN_ST[c.st][1], c.aB, c.aU, c.aS, c.cls, c.date, c.dev, Math.round(c.d), c.lat, c.lon, 'https://lun.ua' + c.url])));
-  $('rbrands')?.addEventListener('click', e => { const d = e.target.closest('[data-brand]'); if (d) toggleBrand(d.dataset.brand, !hl.includes(d.dataset.brand)); });
+  const maxB = brands.length ? brands[0][1] : 1;
+  const lunSum = k => inL.reduce((s, c) => s + (c[k] || 0), 0);
+  const counted = inO.filter(o => !isZhk(o)), ppl = counted.reduce((s, o) => s + people(o), 0);
   const R = $('r').value;
+  const fold = (title, count, body) => count ? `<details class="fold"><summary>${title} <span class="num" style="color:var(--faint);margin-left:auto;margin-right:8px">${fmt(count)}</span></summary><div class="list">${body}</div></details>` : '';
+  $('rstats').innerHTML = `
+    <div class="card">
+      <div class="hint">У радіусі ${fmt(+R)} м</div>
+      <div class="hero"><b>${fmt(apts)}</b><span>квартир</span></div>
+      <div class="hint">${fmt(inB.length)} житлових будинків${withData.length < inB.length ? ` (з даними ${fmt(withData.length)})` : ''}</div>
+      <div class="kpis">
+        <div class="kpi"><b>${fmt(inS.length)}</b><span>магазинів-конкурентів</span></div>
+        <div class="kpi em"><b>${inS.length ? fmt(Math.round(apts / inS.length)) : '—'}</b><span>квартир на 1 магазин</span></div>
+        <div class="kpi"><b>${nearest == null ? '—' : fmt(Math.round(nearest)) + ' м'}</b><span>до найближчого</span></div>
+      </div>
+    </div>
+
+    ${LUN.length || OFF.length ? `<div class="card">
+      <h2>Додатковий попит</h2>
+      <div class="split">
+        <div class="kpi"><b>${fmt(lunSum('aB'))}</b><span>квартир у збудованих будинках ЖК</span></div>
+        <div class="kpi"><b>${fmt(lunSum('aU'))}</b><span>квартир будується</span></div>
+        <div class="kpi"><b>≈ ${fmt(ppl)}</b><span>людей у комерційній нерухомості (÷ ${perM2})</span></div>
+        <div class="kpi"><b>${fmt(inO.length - counted.length)}</b><span>приміщень у ЖК без оцінки</span></div>
+      </div>
+      ${fold('Новобудови', inL.length, [...inL].sort((a, b) => (b.apts || 0) - (a.apts || 0)).map(c =>
+        `<div data-lun="${c.i}"><span class="row"><i class="dot" style="background:${LUN_ST[c.st][0]}"></i>${esc(c.name)}</span><span class="num">${c.apts == null ? '—' : fmt(c.apts)}</span></div>`).join(''))}
+      ${fold('Комерційна нерухомість', inO.length, [...inO].sort((a, b) => (people(b) ?? -1) - (people(a) ?? -1)).map(o =>
+        `<div data-off="${o.i}"><span class="row"><i class="sqr" style="background:${isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${esc(o.name)}</span><span class="num">${people(o) == null ? '—' : '≈ ' + fmt(people(o))}</span></div>`).join(''))}
+    </div>` : ''}
+
+    ${inS.length ? `<div class="card">
+      <div class="spread"><h2>Конкуренти за мережами</h2><span class="hint">клацніть, щоб підсвітити</span></div>
+      <div class="bars" id="rbrands" style="margin-top:8px">${brands.slice(0, 8).map(([b, n]) => `<div ${b !== '(без мережі)' ? `data-brand="${esc(b)}"` : ''}>
+        <span class="lbl">${esc(b)}</span><span class="bar"><i style="width:${Math.max(6, n / maxB * 100)}%;background:${hl.includes(b) ? hlColor(b) : STORE_COLOR}"></i></span><span class="num">${fmt(n)}</span></div>`).join('')}</div>
+      ${brands.length > 8 ? fold('Усі мережі', brands.length, brands.slice(8).map(([b, n]) => `<div ${b !== '(без мережі)' ? `data-brand="${esc(b)}"` : ''}><span>${esc(b)}</span><span class="num">${fmt(n)}</span></div>`).join('')) : ''}
+    </div>` : ''}
+
+    <div class="card"><h2>Експорт CSV</h2><div class="exports">
+      <button class="btn sm" id="csvB">Будинки</button><button class="btn sm" id="csvS">Магазини</button>
+      ${inL.length ? '<button class="btn sm" id="csvL">ЖК</button>' : ''}${inO.length ? '<button class="btn sm" id="csvO">Комерційна</button>' : ''}</div></div>`;
+  $('rstats').querySelectorAll('[data-off]').forEach(d => d.onclick = () => { const o = OFF[+d.dataset.off]; map.setView([o.lat, o.lon], Math.max(map.getZoom(), 16)); o.marker.openPopup(); });
+  $('rstats').querySelectorAll('[data-lun]').forEach(d => d.onclick = () => { const c = LUN[+d.dataset.lun]; map.setView([c.lat, c.lon], Math.max(map.getZoom(), 16)); c.marker.openPopup(); });
+  $('rstats').querySelectorAll('[data-brand]').forEach(d => d.onclick = () => toggleBrand(d.dataset.brand, !hl.includes(d.dataset.brand)));
+  if ($('csvO')) $('csvO').onclick = () => downloadCsv(`komertsiyna_${R}m.csv`, [['назва','адреса','тип','площа_м2','людей_оцінка','м2_на_людину','район','відстань_м','lat','lon','office.com.ua']]
+      .concat([...inO].sort((a, b) => a.d - b.d).map(o => [o.name, o.addr, OFF_CLS[o.cls] || o.cls, o.area, people(o) ?? '', isZhk(o) ? '' : perM2, o.district, Math.round(o.d), o.lat, o.lon, 'https://office.com.ua' + o.url])));
+  if ($('csvL')) $('csvL').onclick = () => downloadCsv(`zhk_${R}m.csv`, [['ЖК','адреса','квартир','статус','кв. збудовано','кв. будується','кв. зупинено','клас','здача','забудовник','відстань_м','lat','lon','lun']]
+      .concat([...inL].sort((a, b) => a.d - b.d).map(c => [c.name, c.addr, c.apts ?? '', LUN_ST[c.st][1], c.aB, c.aU, c.aS, c.cls, c.date, c.dev, Math.round(c.d), c.lat, c.lon, 'https://lun.ua' + c.url])));
   $('csvB').onclick = () => downloadCsv(`budynky_${R}m.csv`, [['вулиця','будинок','організація','квартир','відстань_м','lat','lon']]
       .concat(inB.map(b => [b.street, b.house, b.org, b.apts ?? '', Math.round(b.d), b.lat, b.lon])));
   $('csvS').onclick = () => downloadCsv(`magazyny_${R}m.csv`, [['назва','мережа','категорія','відстань_м','lat','lon']]
@@ -348,71 +514,73 @@ function radiusStats(inB, inS, inL, inO) {
 function render() {
   const min = +$('min').value, max = +$('max').value, approx = $('approx').checked, nodata = $('nodata').checked;
   $('minv').textContent = min; $('maxv').textContent = max >= 1000 ? 'будь-яка' : max;
-  const R = +$('r').value, faded = !!center;
+  const R = +$('r').value, faded = !!center, z = map.getZoom();
+  const zf = z <= 11 ? .45 : z <= 12 ? .6 : z <= 13 ? .75 : z <= 14 ? .9 : 1;   // smaller dots when zoomed out
   bLayer.clearLayers(); lLayer.clearLayers(); oLayer.clearLayers(); sLayer.clearLayers();
-  let n = 0, sum = 0; const inB = [], inS = [];
-  for (const b of B) {
+  const inB = [], inS = [], inL = [], inO = [];
+  if ($('showB').checked) for (const b of B) {
     const ok = (b.apts == null ? nodata && min === 0 : b.apts >= min && (max >= 1000 || b.apts <= max)) && (approx || b.m === 'e');
     if (!ok) continue;
     b.d = center ? dist(center, [b.lat, b.lon]) : 0;
     const inR = center && b.d <= R; if (inR) inB.push(b);
-    b.marker.setRadius(b.apts ? Math.min(3 + Math.sqrt(b.apts) / 2, 12) : 3);
-    b.marker.setStyle({ color:'#0004', weight:1, fillColor:binColor(b.apts),
-      fillOpacity: faded && !inR ? .15 : (b.m === 'e' ? .8 : .4), dashArray: b.m === 'e' ? null : '2 2' });
-    bLayer.addLayer(b.marker); n++; sum += b.apts || 0;
+    b.marker.setRadius((b.apts ? Math.min(3 + Math.sqrt(b.apts) / 2, 12) : 3) * zf);
+    b.marker.setStyle({ color:'#fff', weight:.8, opacity:.9, fillColor:binColor(b.apts),
+      fillOpacity: faded && !inR ? .12 : (b.m === 'e' ? .85 : .45), dashArray: b.m === 'e' ? null : '2 2' });
+    bLayer.addLayer(b.marker);
   }
-  const inL = []; let nl = 0;
   if ($('showLun').checked) for (const c of LUN) {
     if (!lunOn.has(c.st)) continue;
     c.d = center ? dist(center, [c.lat, c.lon]) : 0;
     const inR = center && c.d <= R; if (inR) inL.push(c);
-    c.marker.setRadius(c.apts ? Math.min(3 + Math.sqrt(c.apts) / 2, 12) : 3);   // same look as municipal buildings
-    c.marker.setStyle({ color:'#0004', weight:1, fillColor:binColor(c.apts), fillOpacity: faded && !inR ? .15 : .8, opacity:1, dashArray:null });
-    lLayer.addLayer(c.marker); nl++;
+    c.marker.setRadius((c.apts ? Math.min(3 + Math.sqrt(c.apts) / 2, 12) : 3) * zf);
+    c.marker.setStyle({ color:'#fff', weight:.8, fillColor:binColor(c.apts), fillOpacity: faded && !inR ? .12 : .85, opacity:.9, dashArray:null });
+    lLayer.addLayer(c.marker);
   }
-  const inO = []; let no = 0;
   if ($('showOffice').checked) for (const o of OFF) {
     if (!offOn.has(o.cls)) continue;
     o.d = center ? dist(center, [o.lat, o.lon]) : 0;
     const inR = center && o.d <= R; if (inR) inO.push(o);
     o.marker.setOpacity(faded && !inR ? .3 : 1);
-    oLayer.addLayer(o.marker); no++;
+    oLayer.addLayer(o.marker);
   }
-  let ns = 0;
   if ($('showStores').checked) for (const s of S) {
     const isHl = hl.includes(s.brand);
     if (!catsOn.has(s.cat) && !isHl) continue;
     if ($('onlyHl').checked && hl.length && !isHl) continue;
     s.d = center ? dist(center, [s.lat, s.lon]) : 0;
     const inR = center && s.d <= R; if (inR) inS.push(s);
-    s.marker.setRadius(isHl ? 7 : 4.5);
-    s.marker.setStyle({ color:'#fff', weight: isHl ? 2.5 : 1.5, fillColor: isHl ? hlColor(s.brand) : STORE_COLOR,
-      fillOpacity: faded && !inR ? .3 : 1 });
-    sLayer.addLayer(s.marker); ns++;
+    s.marker.setRadius((isHl ? 7 : 4.5) * Math.max(zf, .55));
+    s.marker.setStyle({ color:'#fff', weight: (isHl ? 2.5 : 1.5) * (z <= 12 ? .5 : 1), fillColor: isHl ? hlColor(s.brand) : STORE_COLOR, fillOpacity: faded && !inR ? .3 : 1 });
+    sLayer.addLayer(s.marker);
   }
   S.forEach(s => hl.includes(s.brand) && sLayer.hasLayer(s.marker) && s.marker.bringToFront());
-  $('stats').textContent = `${fmt(n)} будинків · ${fmt(sum)} квартир · ${fmt(nl)} ЖК · ${fmt(no)} комерційних · ${fmt(ns)} магазинів на мапі`;
-  $('legend').innerHTML = BINS.map(([,c,l]) => `<span><i class="dot" style="background:${c}"></i>${l}</span>`).join('')
-    + `<span><i class="dot" style="background:${OFF_COLOR};border-radius:2px;outline:1.5px solid #0d2a5c"></i>комерційна</span><span><i class="dot" style="background:${OFF_COLOR_ZHK};border-radius:2px;outline:1.5px solid #0d2a5c"></i>комерційна в ЖК</span>`
-    + `<span><i class="dot" style="background:${STORE_COLOR};outline:2px solid #fff"></i>магазин</span>`
-    + hl.map(b => `<span><i class="dot" style="background:${hlColor(b)};outline:2px solid #fff"></i>${esc(b)}</span>`).join('');
+  $('legend').innerHTML = `<div class="spread"><b style="font-weight:600">Квартир у будинку</b></div>
+    <div class="scale">${scaleHtml}</div><div class="scale-l"><span>1</span><span>20</span><span>60</span><span>120</span><span>250+</span></div>
+    <div class="keys">
+      <span><i class="dot" style="background:#f97316"></i>будинок / ЖК</span>
+      <span><i class="sqr" style="background:${OFF_COLOR}"></i>комерційна</span>
+      <span><i class="dot" style="background:${STORE_COLOR};box-shadow:0 0 0 2px #fff inset"></i>магазин</span>
+      <span><i class="dot" style="background:#ffd600;outline:1.5px solid #111"></i>найкраще місце</span>
+      ${hl.map(b => `<span><i class="dot" style="background:${hlColor(b)}"></i>${esc(b)}</span>`).join('')}
+    </div>`;
   radiusStats(inB, inS, inL, inO);
 }
-['min','max','approx','nodata','showStores','onlyHl','showLun','showOffice'].forEach(id => $(id).addEventListener('input', render));
+['min','max','approx','nodata','showB','showStores','onlyHl','showLun','showOffice'].forEach(id => $(id).addEventListener('input', render));
 
 // ---------- address search ----------
 $('q').addEventListener('input', e => {
   const words = e.target.value.toLowerCase().replace(/[^0-9a-zа-яіїєґ']+/g, ' ').trim().split(' ').filter(Boolean);
   const hits = words.length ? B.filter(b => words.every(w => b.key.includes(w))).slice(0, 30) : [];
   $('results').innerHTML = hits.map(b => `<div data-i="${b.i}"><span>${esc(b.street)}, ${esc(b.house)}</span><b class="num">${b.apts ?? '—'}</b></div>`).join('')
-    || (words.length ? '<div class="hint">Не знайдено</div>' : '');
+    || (words.length ? '<div class="hint" style="padding:8px 12px">Не знайдено</div>' : '');
 });
 $('results').addEventListener('click', e => {
   const d = e.target.closest('[data-i]'); if (!d) return;
   const b = B[+d.dataset.i];
   if (!bLayer.hasLayer(b.marker)) bLayer.addLayer(b.marker);
-  map.setView([b.lat, b.lon], 17); b.marker.openPopup();
+  $('results').innerHTML = ''; map.setView([b.lat, b.lon], 17); b.marker.openPopup();
 });
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('results').innerHTML = ''; });
 
 renderChips(); render();
 </script>
