@@ -13,3 +13,4 @@ lun_complexes_new.csv
 lun_complexes_old.csv
 lun_refresh.log
 .env
+office_properties.csv

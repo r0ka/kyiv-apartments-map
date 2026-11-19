@@ -10,6 +10,7 @@
 <script src="stores_data.js"></script>
 <script src="lun_data.js"></script>
 <script src="spots_data.js"></script>
+<script src="office_data.js"></script>
 <style>
   :root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#d9d9de; --panel:rgba(255,255,255,.97); --accent:#1a73e8; --hover:rgba(127,127,127,.14); }
   @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --fg:#f2f2f7; --muted:#a1a1a6; --line:#3a3a3c; --panel:rgba(28,28,30,.96); --accent:#5b9dff; } }
@@ -64,7 +65,7 @@
 <div id="map"></div>
 <div class="panel">
   <h1>Квартири в будинках Києва</h1>
-  <div class="sub">Квартири: municipal.kiev.ua · новобудови: lun.ua · магазини та координати: © OpenStreetMap</div>
+  <div class="sub">Квартири: municipal.kiev.ua · новобудови: lun.ua · комерційна нерухомість: office.com.ua · магазини та координати: © OpenStreetMap</div>
   <input id="q" type="search" placeholder="Пошук адреси, напр. Панча 11А" autocomplete="off">
   <div id="results" class="list"></div>
 
@@ -81,7 +82,7 @@
       <button id="pick">📍 Обрати центр на мапі</button>
       <button id="clearR">Скинути</button>
     </div>
-    <div class="hint">Натисніть кнопку і клацніть на мапі, або «Радіус звідси» у картці будинку чи магазину. Центр можна перетягувати.</div>
+    <div class="hint">Натисніть кнопку і клацніть на мапі, або «Радіус звідси» у картці будь-якого об'єкта. Центр можна перетягувати.</div>
     <label>Радіус: <b id="rv">500</b> м</label>
     <input id="r" type="range" min="100" max="1000" step="50" value="500">
     <div id="rstats"></div>
@@ -92,6 +93,14 @@
     <label><input id="showLun" type="checkbox" checked> показувати ЖК</label>
     <div class="cats" id="lunStatus"></div>
     <div class="hint">Здані ЖК можуть уже бути серед будинків municipal.kiev.ua, тому в радіусі їх квартири показано окремо, а не додано до загальної суми.</div>
+  </details>
+
+  <details id="secOffice" open>
+    <summary>Комерційна нерухомість (office.com.ua)</summary>
+    <label><input id="showOffice" type="checkbox" checked> показувати об'єкти</label>
+    <div class="cats" id="officeCls"></div>
+    <label>Оцінка людей: площа ÷ <input id="perM2" type="number" min="1" max="50" step="0.5" value="3" style="width:56px"> м² на людину</label>
+    <div class="hint">Для приміщень у ЖК сайт вказує площу всього комплексу, тому людей для них не рахуємо.</div>
   </details>
 
   <details id="secStores" open>
@@ -119,6 +128,12 @@
 const B = (window.BUILDINGS || []).map(([lat,lon,street,house,org,apts,date,m], i) => ({i,lat,lon,street,house,org,apts,date,m}));
 const LUN = (window.LUN || []).map(([lat,lon,name,addr,apts,cls,st,date,dev,url,houses,aB,aU,aS,hB,hU,hS], i) => ({i,lat,lon,name,addr,apts,cls,st,date,dev,url,houses,aB,aU,aS,hB,hU,hS}));
 const LUN_ST = { built:['#00897b','здано'], partial:['#7cb342','частково здано'], building:['#fb8c00','будується'], frozen:['#757575','заморожено / зупинено'] };
+const OFF = (window.OFFICES || []).map(([lat,lon,name,addr,cls,area,district,url,cost,tr], i) => ({i,lat,lon,name,addr,cls,area,district,url,cost,tr}));
+const OFF_CLS = { class_a:'Клас A', class_b_plus:'Клас B+', class_b:'Клас B', class_c:'Клас C', separated_building:'Окрема будівля',
+                  smart_offices:'Смарт-офіси / коворкінг', non_residential_fund:'Нежитлове в ЖК' };
+const OFF_COLOR = '#0d47a1', OFF_COLOR_ZHK = '#64b5f6';
+const isZhk = o => o.cls === 'non_residential_fund';
+const people = o => isZhk(o) || !o.area ? null : Math.round(o.area / perM2);
 const SPOTS = (window.SPOTS || []).map(([lat,lon,score,apts,stores,nearest,nb,lunBuilt,lunBuilding,near], i) => ({rank:i+1,lat,lon,score,apts,stores,nearest,nb,lunBuilt,lunBuilding,near}));
 const S = (window.STORES || []).map(([lat,lon,name,brand,cat], i) => ({i,lat,lon,name,brand,cat}));
 const $ = id => document.getElementById(id);
@@ -176,7 +191,9 @@ $('bresults').onclick = e => { const d = e.target.closest('[data-brand]'); if (d
 // ---------- map ----------
 const map = L.map('map', { preferCanvas:true }).setView([50.45, 30.52], 11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap contributors' }).addTo(map);
-const bLayer = L.layerGroup().addTo(map), lLayer = L.layerGroup().addTo(map), sLayer = L.layerGroup().addTo(map);
+let perM2 = +store.get('kam-perm2', 3) || 3;
+let offOn = new Set(store.get('kam-offcls', Object.keys(OFF_CLS)));
+const bLayer = L.layerGroup().addTo(map), lLayer = L.layerGroup().addTo(map), oLayer = L.layerGroup().addTo(map), sLayer = L.layerGroup().addTo(map);
 const MATCH = { e:'точна адреса', b:'приблизно (основний номер)', s:'дуже приблизно (центр вулиці)' };
 const bPopup = b => `<div>${esc(b.street)}, ${esc(b.house)}</div>
   <div><b class="n">${b.apts ?? '—'}</b> квартир</div>
@@ -202,6 +219,20 @@ const lPopup = c => `<div><b>${esc(c.name)}</b> <span style="color:${LUN_ST[c.st
   <a href="https://lun.ua${esc(c.url)}" target="_blank" rel="noopener">на ЛУН ↗</a></div>`;
 LUN.forEach(c => { c.marker = L.circleMarker([c.lat, c.lon], { radius:6 }).bindPopup(() => lPopup(c)); });
 S.forEach(s => { s.marker = L.circleMarker([s.lat, s.lon], { radius:4 }).bindPopup(() => sPopup(s)); });
+const oPopup = o => `<div><b>${esc(o.name)}</b> <span style="color:#888">${esc(OFF_CLS[o.cls] || o.cls)}</span></div>
+  <div style="color:#888">${esc(o.addr)}${o.district ? ' · ' + esc(o.district) + ' р-н' : ''}</div>
+  <div><b class="n">${fmt(o.area)}</b> м² загальна площа${isZhk(o) ? ' (весь ЖК)' : ''}</div>
+  <div>${isZhk(o) ? 'людей: не оцінюється (площа всього ЖК)' : `≈ <b>${fmt(people(o))}</b> людей (площа ÷ ${perM2})`}</div>
+  ${o.cost ? `<div style="color:#888">${esc(o.tr)} від ${esc(o.cost)} $/м²</div>` : ''}
+  <div class="row"><button data-act="radius" data-ll="${o.lat},${o.lon}">◎ Радіус звідси</button>
+  <a href="https://office.com.ua${esc(o.url)}" target="_blank" rel="noopener">на office.com.ua ↗</a></div>`;
+OFF.forEach(o => { o.marker = L.circleMarker([o.lat, o.lon], { radius:5 }).bindPopup(() => oPopup(o)); });
+$('officeCls').innerHTML = Object.entries(OFF_CLS).map(([k, l]) => { const n = OFF.filter(o => o.cls === k).length;
+  return n ? `<label><input type="checkbox" data-ocls="${k}" ${offOn.has(k) ? 'checked' : ''}><i class="dot" style="background:${k === 'non_residential_fund' ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${l} <span class="num">${fmt(n)}</span></label>` : ''; }).join('');
+$('officeCls').addEventListener('change', e => { const k = e.target.dataset.ocls; if (!k) return;
+  e.target.checked ? offOn.add(k) : offOn.delete(k); store.set('kam-offcls', [...offOn]); render(); });
+$('perM2').value = perM2;
+$('perM2').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v > 0) { perM2 = v; store.set('kam-perm2', v); render(); } });
 const spotLayer = L.layerGroup();
 const spotPopup = p => `<div><b>№${p.rank} місце для мінімаркету</b></div>
   <div style="color:#888">біля ${esc(p.near)}</div>
@@ -257,7 +288,7 @@ $('clearR').onclick = clearCenter;
 map.on('click', e => { if (picking) setCenter(e.latlng); });
 $('r').addEventListener('input', () => { $('rv').textContent = fmt(+$('r').value); if (circle) circle.setRadius(+$('r').value); render(); });
 
-function radiusStats(inB, inS, inL) {
+function radiusStats(inB, inS, inL, inO) {
   if (!center) { $('rstats').innerHTML = ''; return; }
   const withData = inB.filter(b => b.apts != null);
   const apts = withData.reduce((s, b) => s + b.apts, 0);
@@ -278,13 +309,21 @@ function radiusStats(inB, inS, inL) {
         const nb = inL.filter(c => c.hB).length, nu = inL.filter(c => c.hU).length;
         return `<div style="border-color:${LUN_ST.built[0]}"><b>${fmt(sum('aB'))}</b><span>квартир у збудованих будинках ЖК (${fmt(nb)} ЖК)</span></div>
         <div style="border-color:${LUN_ST.building[0]}"><b>${fmt(sum('aU'))}</b><span>квартир у будинках, що будуються (${fmt(nu)} ЖК)</span></div>`; })() : ''}
+      ${OFF.length ? (() => { const counted = inO.filter(o => !isZhk(o)), ppl = counted.reduce((s, o) => s + people(o), 0);
+        return `<div style="border-color:${OFF_COLOR}"><b>${fmt(ppl)}</b><span>≈ людей у комерційній нерухомості (площа ÷ ${perM2}; ${fmt(counted.length)} об'єктів)</span></div>
+        <div style="border-color:${OFF_COLOR_ZHK}"><b>${fmt(inO.length - counted.length)}</b><span>нежитлових приміщень у ЖК (без оцінки)</span></div>`; })() : ''}
     </div>
+    ${inO.length ? `<h3>Комерційна нерухомість у радіусі</h3><div class="list">${[...inO].sort((a, b) => (people(b) ?? -1) - (people(a) ?? -1)).map(o =>
+      `<div data-off="${o.i}" style="cursor:pointer"><span><i class="dot" style="background:${isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${esc(o.name)}</span><span class="num">${people(o) == null ? '—' : '≈ ' + fmt(people(o))}</span></div>`).join('')}</div>` : ''}
     ${inL.length ? `<h3>Новобудови в радіусі</h3><div class="list">${[...inL].sort((a, b) => (b.apts || 0) - (a.apts || 0)).map(c =>
       `<div data-lun="${c.i}" style="cursor:pointer"><span><i class="dot" style="background:${LUN_ST[c.st][0]}"></i>${esc(c.name)}</span><span class="num">${c.apts == null ? '—' : fmt(c.apts)}</span></div>`).join('')}</div>` : ''}
     ${inS.length ? `<h3>Магазини в радіусі (клацніть мережу, щоб підсвітити)</h3>
     <div class="list" id="rbrands">${brands.map(([b, n]) => `<div ${b !== '(без мережі)' ? `data-brand="${esc(b)}"` : ''}>
       <span>${hl.includes(b) ? `<i class="sq" style="background:${hlColor(b)}"></i>` : ''}${esc(b)}</span><span class="num">${fmt(n)}</span></div>`).join('')}</div>` : ''}
-    <div class="row"><button id="csvB">⬇ CSV будинків</button><button id="csvS">⬇ CSV магазинів</button>${inL.length ? '<button id="csvL">⬇ CSV ЖК</button>' : ''}</div>`;
+    <div class="row"><button id="csvB">⬇ CSV будинків</button><button id="csvS">⬇ CSV магазинів</button>${inL.length ? '<button id="csvL">⬇ CSV ЖК</button>' : ''}${inO.length ? '<button id="csvO">⬇ CSV комерційної</button>' : ''}</div>`;
+  $('rstats').querySelectorAll('[data-off]').forEach(d => d.onclick = () => { const o = OFF[+d.dataset.off]; map.setView([o.lat, o.lon], Math.max(map.getZoom(), 16)); o.marker.openPopup(); });
+  if ($('csvO')) $('csvO').onclick = () => downloadCsv(`komertsiyna_${$('r').value}m.csv`, [['назва','адреса','тип','площа_м2','людей_оцінка','м2_на_людину','район','відстань_м','lat','lon','office.com.ua']]
+      .concat([...inO].sort((a, b) => a.d - b.d).map(o => [o.name, o.addr, OFF_CLS[o.cls] || o.cls, o.area, people(o) ?? '', isZhk(o) ? '' : perM2, o.district, Math.round(o.d), o.lat, o.lon, 'https://office.com.ua' + o.url])));
   $('rstats').querySelectorAll('[data-lun]').forEach(d => d.onclick = () => { const c = LUN[+d.dataset.lun]; map.setView([c.lat, c.lon], Math.max(map.getZoom(), 16)); c.marker.openPopup(); });
   if ($('csvL')) $('csvL').onclick = () => downloadCsv(`zhk_${$('r').value}m.csv`, [['ЖК','адреса','квартир','статус','кв. збудовано','кв. будується','кв. зупинено','клас','здача','забудовник','відстань_м','lat','lon','lun']]
       .concat([...inL].sort((a, b) => a.d - b.d).map(c => [c.name, c.addr, c.apts ?? '', LUN_ST[c.st][1], c.aB, c.aU, c.aS, c.cls, c.date, c.dev, Math.round(c.d), c.lat, c.lon, 'https://lun.ua' + c.url])));
@@ -301,7 +340,7 @@ function render() {
   const min = +$('min').value, max = +$('max').value, approx = $('approx').checked, nodata = $('nodata').checked;
   $('minv').textContent = min; $('maxv').textContent = max >= 1000 ? 'будь-яка' : max;
   const R = +$('r').value, faded = !!center;
-  bLayer.clearLayers(); lLayer.clearLayers(); sLayer.clearLayers();
+  bLayer.clearLayers(); lLayer.clearLayers(); oLayer.clearLayers(); sLayer.clearLayers();
   let n = 0, sum = 0; const inB = [], inS = [];
   for (const b of B) {
     const ok = (b.apts == null ? nodata && min === 0 : b.apts >= min && (max >= 1000 || b.apts <= max)) && (approx || b.m === 'e');
@@ -322,6 +361,15 @@ function render() {
     c.marker.setStyle({ color:'#0004', weight:1, fillColor:binColor(c.apts), fillOpacity: faded && !inR ? .15 : .8, opacity:1, dashArray:null });
     lLayer.addLayer(c.marker); nl++;
   }
+  const inO = []; let no = 0;
+  if ($('showOffice').checked) for (const o of OFF) {
+    if (!offOn.has(o.cls)) continue;
+    o.d = center ? dist(center, [o.lat, o.lon]) : 0;
+    const inR = center && o.d <= R; if (inR) inO.push(o);
+    o.marker.setRadius(isZhk(o) ? 5 : Math.min(4 + Math.sqrt(o.area) / 25, 14));
+    o.marker.setStyle({ color:'#fff', weight:2, fillColor: isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR, fillOpacity: faded && !inR ? .25 : .9 });
+    oLayer.addLayer(o.marker); no++;
+  }
   let ns = 0;
   if ($('showStores').checked) for (const s of S) {
     const isHl = hl.includes(s.brand);
@@ -335,13 +383,14 @@ function render() {
     sLayer.addLayer(s.marker); ns++;
   }
   S.forEach(s => hl.includes(s.brand) && sLayer.hasLayer(s.marker) && s.marker.bringToFront());
-  $('stats').textContent = `${fmt(n)} будинків · ${fmt(sum)} квартир · ${fmt(nl)} ЖК · ${fmt(ns)} магазинів на мапі`;
+  $('stats').textContent = `${fmt(n)} будинків · ${fmt(sum)} квартир · ${fmt(nl)} ЖК · ${fmt(no)} комерційних · ${fmt(ns)} магазинів на мапі`;
   $('legend').innerHTML = BINS.map(([,c,l]) => `<span><i class="dot" style="background:${c}"></i>${l}</span>`).join('')
+    + `<span><i class="dot" style="background:${OFF_COLOR};outline:2px solid #fff"></i>комерційна</span>`
     + `<span><i class="dot" style="background:${STORE_COLOR};outline:2px solid #fff"></i>магазин</span>`
     + hl.map(b => `<span><i class="dot" style="background:${hlColor(b)};outline:2px solid #fff"></i>${esc(b)}</span>`).join('');
-  radiusStats(inB, inS, inL);
+  radiusStats(inB, inS, inL, inO);
 }
-['min','max','approx','nodata','showStores','onlyHl','showLun'].forEach(id => $(id).addEventListener('input', render));
+['min','max','approx','nodata','showStores','onlyHl','showLun','showOffice'].forEach(id => $(id).addEventListener('input', render));
 
 // ---------- address search ----------
 $('q').addEventListener('input', e => {
