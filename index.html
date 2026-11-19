@@ -53,6 +53,7 @@
   .leaflet-popup-content b.n { font-size:20px; }
   .leaflet-popup-content .row button { font-size:12px; padding:3px 7px; }
   .picking #map { cursor:crosshair; }
+  .off-sq { transform:scale(var(--offscale, 1)); transform-origin:center; box-sizing:border-box; border:2px solid #fff; outline:1.5px solid #0d2a5c; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.35); }
   .spot-pin { background:#111; color:#fff; border:2px solid #ffd600; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
               width:26px; height:26px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.4); }
   .spot-pin span { transform:rotate(45deg); font:700 12px/1 -apple-system, system-ui, sans-serif; }
@@ -226,9 +227,17 @@ const oPopup = o => `<div><b>${esc(o.name)}</b> <span style="color:#888">${esc(O
   ${o.cost ? `<div style="color:#888">${esc(o.tr)} від ${esc(o.cost)} $/м²</div>` : ''}
   <div class="row"><button data-act="radius" data-ll="${o.lat},${o.lon}">◎ Радіус звідси</button>
   <a href="https://office.com.ua${esc(o.url)}" target="_blank" rel="noopener">на office.com.ua ↗</a></div>`;
-OFF.forEach(o => { o.marker = L.circleMarker([o.lat, o.lon], { radius:5 }).bindPopup(() => oPopup(o)); });
+// squares, in their own pane above all round markers, so a property never hides under a building dot
+map.createPane('offices').style.zIndex = 450;
+const offIcon = o => { const px = Math.round(isZhk(o) ? 12 : Math.min(10 + Math.sqrt(o.area) / 12, 26));
+  return L.divIcon({ className:'', iconSize:[px, px], iconAnchor:[px / 2, px / 2], popupAnchor:[0, -px / 2],
+    html:`<div class="off-sq" style="width:${px}px;height:${px}px;background:${isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR}"></div>` }); };
+// shrink squares when zoomed out so they don't cover the buildings
+const offScale = () => map.getContainer().style.setProperty('--offscale', String({ 10:.35, 11:.4, 12:.5, 13:.6, 14:.8 }[map.getZoom()] ?? (map.getZoom() < 10 ? .3 : 1)));
+map.on('zoomend', offScale); offScale();
+OFF.forEach(o => { o.marker = L.marker([o.lat, o.lon], { icon: offIcon(o), pane:'offices', title:o.name }).bindPopup(() => oPopup(o)); });
 $('officeCls').innerHTML = Object.entries(OFF_CLS).map(([k, l]) => { const n = OFF.filter(o => o.cls === k).length;
-  return n ? `<label><input type="checkbox" data-ocls="${k}" ${offOn.has(k) ? 'checked' : ''}><i class="dot" style="background:${k === 'non_residential_fund' ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${l} <span class="num">${fmt(n)}</span></label>` : ''; }).join('');
+  return n ? `<label><input type="checkbox" data-ocls="${k}" ${offOn.has(k) ? 'checked' : ''}><i class="dot" style="border-radius:2px;background:${k === 'non_residential_fund' ? OFF_COLOR_ZHK : OFF_COLOR}"></i>${l} <span class="num">${fmt(n)}</span></label>` : ''; }).join('');
 $('officeCls').addEventListener('change', e => { const k = e.target.dataset.ocls; if (!k) return;
   e.target.checked ? offOn.add(k) : offOn.delete(k); store.set('kam-offcls', [...offOn]); render(); });
 $('perM2').value = perM2;
@@ -366,8 +375,7 @@ function render() {
     if (!offOn.has(o.cls)) continue;
     o.d = center ? dist(center, [o.lat, o.lon]) : 0;
     const inR = center && o.d <= R; if (inR) inO.push(o);
-    o.marker.setRadius(isZhk(o) ? 5 : Math.min(4 + Math.sqrt(o.area) / 25, 14));
-    o.marker.setStyle({ color:'#fff', weight:2, fillColor: isZhk(o) ? OFF_COLOR_ZHK : OFF_COLOR, fillOpacity: faded && !inR ? .25 : .9 });
+    o.marker.setOpacity(faded && !inR ? .3 : 1);
     oLayer.addLayer(o.marker); no++;
   }
   let ns = 0;
@@ -385,7 +393,7 @@ function render() {
   S.forEach(s => hl.includes(s.brand) && sLayer.hasLayer(s.marker) && s.marker.bringToFront());
   $('stats').textContent = `${fmt(n)} будинків · ${fmt(sum)} квартир · ${fmt(nl)} ЖК · ${fmt(no)} комерційних · ${fmt(ns)} магазинів на мапі`;
   $('legend').innerHTML = BINS.map(([,c,l]) => `<span><i class="dot" style="background:${c}"></i>${l}</span>`).join('')
-    + `<span><i class="dot" style="background:${OFF_COLOR};outline:2px solid #fff"></i>комерційна</span>`
+    + `<span><i class="dot" style="background:${OFF_COLOR};border-radius:2px;outline:1.5px solid #0d2a5c"></i>комерційна</span><span><i class="dot" style="background:${OFF_COLOR_ZHK};border-radius:2px;outline:1.5px solid #0d2a5c"></i>комерційна в ЖК</span>`
     + `<span><i class="dot" style="background:${STORE_COLOR};outline:2px solid #fff"></i>магазин</span>`
     + hl.map(b => `<span><i class="dot" style="background:${hlColor(b)};outline:2px solid #fff"></i>${esc(b)}</span>`).join('');
   radiusStats(inB, inS, inL, inO);
