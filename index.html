@@ -137,6 +137,12 @@
   .fc-season { display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; margin-top:6px; }
   .fc-season label { font-size:11px; color:var(--muted); text-align:center; }
   .fc-season input { width:100%; padding:4px 2px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); font:inherit; font-size:12px; text-align:center; }
+  .fc-formula { font-size:12px; color:var(--muted); line-height:1.55; margin-top:6px; }
+  .fc-formula .f { color:var(--fg); font-weight:600; background:var(--bg); border-radius:7px; padding:8px 10px; margin:4px 0 8px; }
+  .fc-formula dl { display:grid; grid-template-columns:auto 1fr; gap:3px 8px; margin:0; }
+  .fc-formula dt { color:var(--fg); font-weight:600; white-space:nowrap; }
+  .fc-formula dd { margin:0; }
+  .fc-formula .num { color:var(--fg); }
   .fc-season input.cur { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
 
   /* ---------- spots ---------- */
@@ -294,6 +300,7 @@
       <div class="hero"><b id="fcDay">—</b><span>грн / день</span></div>
       <div class="hint" id="fcSub"></div>
       <table class="fc-res" id="fcTable"></table>
+      <details class="fold" id="fcFormulaWrap" open><summary>Як рахується</summary><div class="fc-formula" id="fcFormula"></div></details>
     </div>
 
     <div class="card" id="fcInputs">
@@ -711,6 +718,21 @@ function fcCalc() {
     <tr class="sub"><td>× сезон (${MONTHS[fc.month]}) ${fmt(p.k)}</td><td>${r(p.day)}</td></tr>
     <tr class="tot"><td>Прогноз, грн/день</td><td>${r(p.day)}</td></tr>`;
   document.querySelectorAll('[data-season]').forEach(el => el.classList.toggle('cur', +el.dataset.season === fc.month));
+  // formula description with the current numbers substituted
+  const n = v => `<span class="num">${fmt(Math.round(v * 100) / 100)}</span>`;
+  const occApts = fc.apts * fc.occ / 100, unoccApts = fc.apts * (1 - fc.occ / 100);
+  $('fcFormula').innerHTML = `
+    <div class="f">Прогноз/день = (Мешканці + Сусіди + Працівники + Ремонтники + Транзит) × (1 − Конкуренти) × Сезон</div>
+    <dl>
+      <dt>Мешканці</dt><dd>квартири × заселення ÷ частота заходів × чек = ${n(fc.apts)} × ${n(fc.occ)}% ÷ ${n(fc.freq)} × ${n(fc.check)} = ${n(Math.round(p.M))} грн</dd>
+      <dt>Сусіди</dt><dd>мешканці × надбавка = ${n(Math.round(p.M))} × ${n(fc.neighPct)}% = ${n(Math.round(p.N))} грн</dd>
+      <dt>Працівники</dt><dd>працівники × покупок на день × чек = ${n(fc.workers)} × ${n(fc.wBuy)} × ${n(fc.wCheck)} = ${n(Math.round(p.W))} грн</dd>
+      <dt>Ремонтники</dt><dd>${fc.renovOn ? `незаселені квартири × частка в ремонті × майстрів × покупок × чек = ${n(Math.round(unoccApts))} × ${n(fc.renovShare)}% × ${n(fc.renovWorkers)} × ${n(fc.renovBuy)} × ${n(fc.renovCheck)} = ${n(Math.round(p.R))} грн` : 'вимкнено (будинку понад ~5 років)'}</dd>
+      <dt>Транзит</dt><dd>мешканці × надбавка = ${n(Math.round(p.M))} × ${n(fc.transit)}% = ${n(Math.round(p.T))} грн</dd>
+      <dt>Конкуренти</dt><dd>${n(Math.round(p.base))} × (1 − ${n(fc.comp)}%) = ${n(Math.round(p.afterComp))} грн</dd>
+      <dt>Сезон</dt><dd>${fc.seasonOn ? `${MONTHS[fc.month]}: × ${n(p.k)}` : 'вимкнено (будівництва поруч немає): × 1'} = <b>${n(Math.round(p.day))} грн/день</b></dd>
+      <dt>Місяць</dt><dd>грн/день × ${daysIn(fc.month)} днів; рік — сума 12 місяців зі своїми сезонними коефіцієнтами</dd>
+    </dl>`;
   const unocc = Math.round(fc.apts * (1 - fc.occ / 100));
   $('fcRenovRate').innerHTML = `= <b>${fmt(Math.round(renovRate() * 10) / 10)} грн/день</b> на 1 незаселену квартиру`
     + (fc.renovOn && unocc ? ` · ${fmt(unocc)} незаселених → ${fmt(Math.round(unocc * renovRate()))} грн/день` : '');
