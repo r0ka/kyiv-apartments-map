@@ -13,6 +13,8 @@
 <script src="lun_data.js"></script>
 <script src="spots_data.js"></script>
 <script src="office_data.js"></script>
+<!-- optional, local only: internal presets for the forecast calculator (not in the repo) -->
+<script src="fc_presets.js" onerror="this.remove()"></script>
 <style>
   :root {
     --bg:#f6f7f9; --card:#ffffff; --fg:#14171c; --muted:#68707d; --faint:#9aa1ac; --line:#e4e7ec; --hover:#f0f2f5;
@@ -119,6 +121,23 @@
   details.fold summary::after { content:'›'; color:var(--faint); transition:.15s; }
   details.fold[open] summary::after { transform:rotate(90deg); }
   .exports { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  /* forecast calculator */
+  .fc-group { margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); }
+  .fc-group:first-of-type { border-top:0; padding-top:0; }
+  .fc-group h3 { margin:0 0 6px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; display:flex; justify-content:space-between; align-items:center; }
+  .fc-row { display:grid; grid-template-columns:1fr 84px 40px; gap:6px; align-items:center; padding:3px 0; font-size:13px; }
+  .fc-row input[type=number], .fc-row select { width:100%; padding:5px 6px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--fg); font:inherit; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; }
+  .fc-row .u { color:var(--faint); font-size:12px; }
+  .fc-row.check-row { grid-template-columns:1fr auto; }
+  .fc-res { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  .fc-res td { padding:5px 0; border-bottom:1px solid var(--line); }
+  .fc-res td:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .fc-res tr.sub td { color:var(--muted); }
+  .fc-res tr.tot td { font-weight:700; border-bottom:0; }
+  .fc-season { display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; margin-top:6px; }
+  .fc-season label { font-size:11px; color:var(--muted); text-align:center; }
+  .fc-season input { width:100%; padding:4px 2px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); font:inherit; font-size:12px; text-align:center; }
+  .fc-season input.cur { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
 
   /* ---------- spots ---------- */
   .spot { display:grid; grid-template-columns:30px 1fr auto; gap:10px; align-items:center; padding:10px; border-radius:10px; cursor:pointer; }
@@ -185,6 +204,7 @@
     <button class="tab on" data-tab="analysis">Аналіз</button>
     <button class="tab" data-tab="layers">Шари</button>
     <button class="tab" data-tab="spots">Місця <span class="badge" id="spotCount"></span></button>
+    <button class="tab" data-tab="forecast">Прогноз</button>
   </nav>
 
   <!-- ===== Analysis ===== -->
@@ -255,6 +275,60 @@
       <p class="desc">Квартири в 500 м ÷ (конкуренти в 500 м + 1). Конкуренти: мінімаркети, супермаркети, гіпермаркети, ринки. Від 1 500 квартир поруч, місця щонайменше за 800 м одне від одного.</p>
     </div>
     <div id="spotlist"></div>
+  </section>
+
+  <!-- ===== Forecast ===== -->
+  <section class="pane" id="pane-forecast">
+    <div class="card">
+      <h2>Прогноз товарообігу магазину докупки</h2>
+      <p class="desc">Усі коефіцієнти можна змінювати; результат перераховується одразу.</p>
+      <div class="exports">
+        <button class="btn sm primary" id="fcFill">◎ Заповнити з мапи</button>
+        <span id="fcPresets" style="display:contents"></span>
+        <button class="btn sm" id="fcReset">Скинути</button>
+      </div>
+      <p class="hint" id="fcPoint" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <div class="hero"><b id="fcDay">—</b><span>грн / день</span></div>
+      <div class="hint" id="fcSub"></div>
+      <table class="fc-res" id="fcTable"></table>
+    </div>
+
+    <div class="card" id="fcInputs">
+      <div class="fc-group"><h3>Мешканці</h3>
+        <div class="fc-row"><span>Квартир у ЖК / будинку</span><input type="number" data-k="apts" min="0" step="1"><span class="u">кв.</span></div>
+        <div class="fc-row"><span>Заселення</span><input type="number" data-k="occ" min="0" max="100" step="1"><span class="u">%</span></div>
+        <div class="fc-row"><span>Захід у магазин раз на</span><input type="number" data-k="freq" min="0.5" step="0.1"><span class="u">днів</span></div>
+        <div class="fc-row"><span>Середній чек</span><input type="number" data-k="check" min="0" step="1"><span class="u">грн</span></div>
+      </div>
+      <div class="fc-group"><h3>Сусідні будинки</h3>
+        <div class="fc-row"><span>Домоволодінь-сусідів (з урахуванням частки)</span><input type="number" data-k="neigh" min="0" step="1"><span class="u">дв.</span></div>
+        <p class="hint" style="margin:2px 0 0">«Заповнити з мапи»: будинки за межами свого ЖК до 500 м; 100%, якщо магазин для них найближчий, 50% — якщо другий.</p>
+      </div>
+      <div class="fc-group"><h3>Працівники комерції поруч</h3>
+        <div class="fc-row"><span>Працівників у радіусі 300 м</span><input type="number" data-k="workers" min="0" step="1"><span class="u">осіб</span></div>
+        <div class="fc-row"><span>Покупок на працівника в день</span><input type="number" data-k="wBuy" min="0" step="0.05"><span class="u">шт.</span></div>
+        <div class="fc-row"><span>Чек працівника</span><input type="number" data-k="wCheck" min="0" step="1"><span class="u">грн</span></div>
+      </div>
+      <div class="fc-group"><h3>Ремонтники в незаселених квартирах</h3>
+        <div class="fc-row check-row"><span>Будинок зданий менше ~5 років тому</span><label class="switch"><input type="checkbox" data-k="renovOn"><span></span></label></div>
+        <div class="fc-row"><span>Виторг на 1 незаселену квартиру</span><input type="number" data-k="renov" min="0" step="1"><span class="u">грн/день</span></div>
+      </div>
+      <div class="fc-group"><h3>Транзит</h3>
+        <div class="fc-row"><span>Надбавка від зупинок / потоку</span><input type="number" data-k="transit" min="0" step="1"><span class="u">% мешк.</span></div>
+      </div>
+      <div class="fc-group"><h3>Конкуренти</h3>
+        <div class="fc-row"><span>Частка, яку забирають конкуренти</span><input type="number" data-k="comp" min="0" max="100" step="1"><span class="u">%</span></div>
+        <p class="hint" style="margin:2px 0 0" id="fcComp"></p>
+      </div>
+      <div class="fc-group"><h3>Сезон <label class="switch" title="Будівництво поруч"><input type="checkbox" data-k="seasonOn"><span></span></label></h3>
+        <div class="fc-row"><span>Місяць прогнозу</span><select data-k="month"></select><span class="u"></span></div>
+        <p class="hint" style="margin:2px 0 4px">Коефіцієнти будівельників (працюють лише з увімкненим перемикачем «будівництво поруч»):</p>
+        <div class="fc-season" id="fcSeason"></div>
+      </div>
+    </div>
   </section>
 
   <div class="foot">Дані: municipal.kiev.ua · lun.ua · office.com.ua · © OpenStreetMap</div>
@@ -581,6 +655,87 @@ $('results').addEventListener('click', e => {
   $('results').innerHTML = ''; map.setView([b.lat, b.lon], 17); b.marker.openPopup();
 });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) $('results').innerHTML = ''; });
+
+// ---------- forecast calculator ----------
+const MONTHS = ['Січ','Лют','Бер','Квіт','Трав','Черв','Лип','Серп','Вер','Жовт','Лист','Груд'];
+// neutral defaults: no internal figures in the public page; enter your own (they are saved in this browser)
+const FC_DEFAULT = { apts:0, occ:100, freq:4, check:0, neigh:0, workers:0, wBuy:0, wCheck:0, renovOn:false, renov:0,
+  transit:0, comp:0, seasonOn:false, month:new Date().getMonth(), season:Array(12).fill(1) };
+const FC_PRESETS = window.FC_PRESETS || {};   // optional local file fc_presets.js
+let fc = { ...FC_DEFAULT, ...store.get('kam-fc', {}) };
+fc.season = (Array.isArray(fc.season) && fc.season.length === 12) ? fc.season : [...FC_DEFAULT.season];
+const fcInputs = () => document.querySelectorAll('#fcInputs [data-k]');
+document.querySelector('#fcInputs [data-k="month"]').innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+$('fcSeason').innerHTML = MONTHS.map((m, i) => `<div><label>${m}</label><input type="number" step="0.05" min="0" data-season="${i}"></div>`).join('');
+function fcToInputs() {
+  fcInputs().forEach(el => { const v = fc[el.dataset.k]; el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v); });
+  document.querySelectorAll('[data-season]').forEach(el => { el.value = fc.season[+el.dataset.season]; });
+}
+function fcFromInputs() {
+  fcInputs().forEach(el => { const k = el.dataset.k; fc[k] = el.type === 'checkbox' ? el.checked : (el.tagName === 'SELECT' ? +el.value : parseFloat(el.value) || 0); });
+  document.querySelectorAll('[data-season]').forEach(el => { fc.season[+el.dataset.season] = parseFloat(el.value) || 0; });
+  store.set('kam-fc', fc); fcCalc();
+}
+const daysIn = (m, y = new Date().getFullYear()) => new Date(y, m + 1, 0).getDate();
+function fcParts(month) {
+  const M = fc.apts * fc.occ / 100 / (fc.freq || 1) * fc.check;
+  const N = fc.neigh / (fc.freq || 1) * fc.check;
+  const W = fc.workers * fc.wBuy * fc.wCheck;
+  const R = fc.renovOn ? fc.apts * (1 - fc.occ / 100) * fc.renov : 0;
+  const T = M * fc.transit / 100;
+  const base = M + N + W + R + T, afterComp = base * (1 - fc.comp / 100);
+  const k = fc.seasonOn ? fc.season[month] : 1;
+  return { M, N, W, R, T, base, afterComp, k, day: afterComp * k };
+}
+function fcCalc() {
+  const p = fcParts(fc.month), r = v => fmt(Math.round(v));
+  const year = MONTHS.reduce((s, _, m) => s + fcParts(m).day * daysIn(m), 0);
+  $('fcDay').textContent = r(p.day);
+  $('fcSub').textContent = `${MONTHS[fc.month]}: ≈ ${r(p.day * daysIn(fc.month))} грн за місяць · ≈ ${fmt(Math.round(year / 1e5) / 10)} млн грн за рік`;
+  const pct = v => p.base ? ` <span class="hint">${Math.round(v / p.base * 100)}%</span>` : '';
+  $('fcTable').innerHTML = `
+    <tr><td>Мешканці</td><td>${r(p.M)}${pct(p.M)}</td></tr>
+    <tr><td>Сусідні будинки</td><td>${r(p.N)}${pct(p.N)}</td></tr>
+    <tr><td>Працівники комерції</td><td>${r(p.W)}${pct(p.W)}</td></tr>
+    <tr><td>Ремонтники</td><td>${r(p.R)}${pct(p.R)}</td></tr>
+    <tr><td>Транзит</td><td>${r(p.T)}${pct(p.T)}</td></tr>
+    <tr class="sub"><td>Потенціал разом</td><td>${r(p.base)}</td></tr>
+    <tr class="sub"><td>− конкуренти ${fmt(fc.comp)}%</td><td>${r(p.afterComp)}</td></tr>
+    <tr class="sub"><td>× сезон (${MONTHS[fc.month]}) ${fmt(p.k)}</td><td>${r(p.day)}</td></tr>
+    <tr class="tot"><td>Прогноз, грн/день</td><td>${r(p.day)}</td></tr>`;
+  document.querySelectorAll('[data-season]').forEach(el => el.classList.toggle('cur', +el.dataset.season === fc.month));
+}
+$('fcInputs').addEventListener('input', fcFromInputs);
+$('fcPresets').innerHTML = Object.entries(FC_PRESETS).map(([k, p]) => `<button class="btn sm" data-preset="${esc(k)}">${esc(p.label || k)}</button>`).join('');
+$('fcPresets').onclick = e => { const b = e.target.closest('[data-preset]'); if (!b) return; const p = FC_PRESETS[b.dataset.preset];
+  fc = { ...FC_DEFAULT, ...JSON.parse(JSON.stringify(p.values)) }; fcToInputs(); store.set('kam-fc', fc); fcCalc(); $('fcPoint').textContent = p.note || ''; };
+$('fcReset').onclick = () => { fc = JSON.parse(JSON.stringify(FC_DEFAULT)); fcToInputs(); store.set('kam-fc', fc); fcCalc(); $('fcPoint').textContent = ''; };
+
+// fill residents / neighbours / competitor hint from the radius centre
+const COMPETING = new Set(DEFAULT_CATS);
+$('fcFill').onclick = () => {
+  if (!center) { $('fcPoint').textContent = 'Спочатку оберіть точку: вкладка «Аналіз» → «Обрати центр», або «Радіус звідси» у картці об’єкта.'; return; }
+  const OWN = 150, NEIGH = 500, SELF = 25;   // own building(s) within 150 m; stores within 25 m = the shop itself
+  const rivals = S.filter(s => COMPETING.has(s.cat) && dist(center, [s.lat, s.lon]) > SELF);
+  const homes = [
+    ...B.filter(b => b.apts != null).map(b => ({ lat:b.lat, lon:b.lon, apts:b.apts, occ:.9 })),
+    ...LUN.filter(c => c.aB).map(c => ({ lat:c.lat, lon:c.lon, apts:c.aB, occ:null })) ];
+  let own = 0, neigh = 0, nOwn = 0, nNeigh = 0;
+  for (const h of homes) {
+    const d = dist(center, [h.lat, h.lon]);
+    if (d <= OWN) { own += h.apts; nOwn++; continue; }
+    if (d > NEIGH) continue;
+    const closer = rivals.filter(s => dist([h.lat, h.lon], [s.lat, s.lon]) < d).length;   // 0 → we are nearest
+    const share = closer === 0 ? 1 : closer === 1 ? .5 : 0;
+    if (share) { neigh += h.apts * (h.occ ?? fc.occ / 100) * share; nNeigh++; }
+  }
+  const near = rivals.map(s => ({ s, d: dist(center, [s.lat, s.lon]) })).filter(x => x.d <= 300).sort((a, b) => a.d - b.d);
+  fc.apts = Math.round(own); fc.neigh = Math.round(neigh);
+  fcToInputs(); store.set('kam-fc', fc); fcCalc();
+  $('fcPoint').textContent = `З мапи: ${fmt(nOwn)} будинків у ${OWN} м (${fmt(fc.apts)} кв.), ${fmt(nNeigh)} сусідніх будинків до ${NEIGH} м (${fmt(fc.neigh)} дв.). Працівників і частку конкурентів введіть вручну.`;
+  $('fcComp').textContent = near.length ? 'Конкуренти в 300 м: ' + near.slice(0, 6).map(x => `${x.s.name || x.s.brand || x.s.cat} (${Math.round(x.d)} м)`).join(', ') + (near.length > 6 ? '…' : '') + '.' : 'Конкурентів у 300 м за даними OpenStreetMap не знайдено.';
+};
+fcToInputs(); fcCalc();
 
 renderChips(); render();
 </script>
