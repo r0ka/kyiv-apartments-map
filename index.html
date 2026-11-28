@@ -312,9 +312,13 @@
         <div class="fc-row"><span>Покупок на працівника в день</span><input type="number" data-k="wBuy" min="0" step="0.05"><span class="u">шт.</span></div>
         <div class="fc-row"><span>Чек працівника</span><input type="number" data-k="wCheck" min="0" step="1"><span class="u">грн</span></div>
       </div>
-      <div class="fc-group"><h3>Ремонтники в незаселених квартирах</h3>
+      <div class="fc-group"><h3>Ремонтники в незаселених квартирах <button class="btn ghost sm" data-reset-group="renov" title="Повернути стандартні значення">↺ стандартні</button></h3>
         <div class="fc-row check-row"><span>Будинок зданий менше ~5 років тому</span><label class="switch"><input type="checkbox" data-k="renovOn"><span></span></label></div>
-        <div class="fc-row"><span>Виторг на 1 незаселену квартиру</span><input type="number" data-k="renov" min="0" step="1"><span class="u">грн/день</span></div>
+        <div class="fc-row"><span>Незаселених квартир, де зараз ремонт</span><input type="number" data-k="renovShare" min="0" max="100" step="1"><span class="u">%</span></div>
+        <div class="fc-row"><span>Майстрів на квартиру</span><input type="number" data-k="renovWorkers" min="0" step="0.1"><span class="u">осіб</span></div>
+        <div class="fc-row"><span>Покупок майстра на день</span><input type="number" data-k="renovBuy" min="0" step="0.05"><span class="u">шт.</span></div>
+        <div class="fc-row"><span>Чек майстра</span><input type="number" data-k="renovCheck" min="0" step="1"><span class="u">грн</span></div>
+        <p class="hint" style="margin:4px 0 0" id="fcRenovRate"></p>
       </div>
       <div class="fc-group"><h3>Транзит</h3>
         <div class="fc-row"><span>Надбавка від зупинок / потоку</span><input type="number" data-k="transit" min="0" step="1"><span class="u">% мешк.</span></div>
@@ -659,7 +663,8 @@ document.addEventListener('click', e => { if (!e.target.closest('.search')) $('r
 // ---------- forecast calculator ----------
 const MONTHS = ['Січ','Лют','Бер','Квіт','Трав','Черв','Лип','Серп','Вер','Жовт','Лист','Груд'];
 // neutral defaults: no internal figures in the public page; enter your own (they are saved in this browser)
-const FC_DEFAULT = { apts:0, occ:100, freq:4, check:0, neigh:0, workers:0, wBuy:0, wCheck:0, renovOn:false, renov:0,
+const RENOV_DEFAULT = { renovShare:12, renovWorkers:1.5, renovBuy:0.6, renovCheck:130 };   // generic assumptions, not store data
+const FC_DEFAULT = { apts:0, occ:100, freq:4, check:0, neigh:0, workers:0, wBuy:0, wCheck:0, renovOn:false, ...RENOV_DEFAULT,
   transit:0, comp:0, seasonOn:false, month:new Date().getMonth(), season:Array(12).fill(1) };
 const FC_PRESETS = window.FC_PRESETS || {};   // optional local file fc_presets.js
 let fc = { ...FC_DEFAULT, ...store.get('kam-fc', {}) };
@@ -676,12 +681,14 @@ function fcFromInputs() {
   document.querySelectorAll('[data-season]').forEach(el => { fc.season[+el.dataset.season] = parseFloat(el.value) || 0; });
   store.set('kam-fc', fc); fcCalc();
 }
+// UAH per day per UNOCCUPIED apartment = share under renovation × workers × purchases × receipt
+const renovRate = () => fc.renovShare / 100 * fc.renovWorkers * fc.renovBuy * fc.renovCheck;
 const daysIn = (m, y = new Date().getFullYear()) => new Date(y, m + 1, 0).getDate();
 function fcParts(month) {
   const M = fc.apts * fc.occ / 100 / (fc.freq || 1) * fc.check;
   const N = fc.neigh / (fc.freq || 1) * fc.check;
   const W = fc.workers * fc.wBuy * fc.wCheck;
-  const R = fc.renovOn ? fc.apts * (1 - fc.occ / 100) * fc.renov : 0;
+  const R = fc.renovOn ? fc.apts * (1 - fc.occ / 100) * renovRate() : 0;
   const T = M * fc.transit / 100;
   const base = M + N + W + R + T, afterComp = base * (1 - fc.comp / 100);
   const k = fc.seasonOn ? fc.season[month] : 1;
@@ -704,8 +711,13 @@ function fcCalc() {
     <tr class="sub"><td>× сезон (${MONTHS[fc.month]}) ${fmt(p.k)}</td><td>${r(p.day)}</td></tr>
     <tr class="tot"><td>Прогноз, грн/день</td><td>${r(p.day)}</td></tr>`;
   document.querySelectorAll('[data-season]').forEach(el => el.classList.toggle('cur', +el.dataset.season === fc.month));
+  const unocc = Math.round(fc.apts * (1 - fc.occ / 100));
+  $('fcRenovRate').innerHTML = `= <b>${fmt(Math.round(renovRate() * 10) / 10)} грн/день</b> на 1 незаселену квартиру`
+    + (fc.renovOn && unocc ? ` · ${fmt(unocc)} незаселених → ${fmt(Math.round(unocc * renovRate()))} грн/день` : '');
 }
 $('fcInputs').addEventListener('input', fcFromInputs);
+$('fcInputs').addEventListener('click', e => { const b = e.target.closest('[data-reset-group]'); if (!b) return; e.preventDefault();
+  if (b.dataset.resetGroup === 'renov') Object.assign(fc, RENOV_DEFAULT); fcToInputs(); store.set('kam-fc', fc); fcCalc(); });
 $('fcPresets').innerHTML = Object.entries(FC_PRESETS).map(([k, p]) => `<button class="btn sm" data-preset="${esc(k)}">${esc(p.label || k)}</button>`).join('');
 $('fcPresets').onclick = e => { const b = e.target.closest('[data-preset]'); if (!b) return; const p = FC_PRESETS[b.dataset.preset];
   fc = { ...FC_DEFAULT, ...JSON.parse(JSON.stringify(p.values)) }; fcToInputs(); store.set('kam-fc', fc); fcCalc(); $('fcPoint').textContent = p.note || ''; };
