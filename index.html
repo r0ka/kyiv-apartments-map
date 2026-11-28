@@ -304,8 +304,8 @@
         <div class="fc-row"><span>Середній чек</span><input type="number" data-k="check" min="0" step="1"><span class="u">грн</span></div>
       </div>
       <div class="fc-group"><h3>Сусідні будинки</h3>
-        <div class="fc-row"><span>Домоволодінь-сусідів (з урахуванням частки)</span><input type="number" data-k="neigh" min="0" step="1"><span class="u">дв.</span></div>
-        <p class="hint" style="margin:2px 0 0">«Заповнити з мапи»: будинки за межами свого ЖК до 500 м; 100%, якщо магазин для них найближчий, 50% — якщо другий.</p>
+        <div class="fc-row"><span>Надбавка від сусідніх будинків</span><input type="number" data-k="neighPct" min="0" step="0.5"><span class="u">% мешк.</span></div>
+        <p class="hint" style="margin:2px 0 0">Відсоток від виторгу мешканців: покупці з будинків поруч, для яких цей магазин найближчий або другий найближчий.</p>
       </div>
       <div class="fc-group"><h3>Працівники комерції поруч</h3>
         <div class="fc-row"><span>Працівників у радіусі 300 м</span><input type="number" data-k="workers" min="0" step="1"><span class="u">осіб</span></div>
@@ -664,7 +664,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.search')) $('r
 const MONTHS = ['Січ','Лют','Бер','Квіт','Трав','Черв','Лип','Серп','Вер','Жовт','Лист','Груд'];
 // neutral defaults: no internal figures in the public page; enter your own (they are saved in this browser)
 const RENOV_DEFAULT = { renovShare:12, renovWorkers:1.5, renovBuy:0.6, renovCheck:130 };   // generic assumptions, not store data
-const FC_DEFAULT = { apts:0, occ:100, freq:4, check:0, neigh:0, workers:0, wBuy:0, wCheck:0, renovOn:false, ...RENOV_DEFAULT,
+const FC_DEFAULT = { apts:0, occ:100, freq:4, check:0, neighPct:0, workers:0, wBuy:0, wCheck:0, renovOn:false, ...RENOV_DEFAULT,
   transit:0, comp:0, seasonOn:false, month:new Date().getMonth(), season:Array(12).fill(1) };
 const FC_PRESETS = window.FC_PRESETS || {};   // optional local file fc_presets.js
 let fc = { ...FC_DEFAULT, ...store.get('kam-fc', {}) };
@@ -686,7 +686,7 @@ const renovRate = () => fc.renovShare / 100 * fc.renovWorkers * fc.renovBuy * fc
 const daysIn = (m, y = new Date().getFullYear()) => new Date(y, m + 1, 0).getDate();
 function fcParts(month) {
   const M = fc.apts * fc.occ / 100 / (fc.freq || 1) * fc.check;
-  const N = fc.neigh / (fc.freq || 1) * fc.check;
+  const N = M * fc.neighPct / 100;
   const W = fc.workers * fc.wBuy * fc.wCheck;
   const R = fc.renovOn ? fc.apts * (1 - fc.occ / 100) * renovRate() : 0;
   const T = M * fc.transit / 100;
@@ -727,24 +727,16 @@ $('fcReset').onclick = () => { fc = JSON.parse(JSON.stringify(FC_DEFAULT)); fcTo
 const COMPETING = new Set(DEFAULT_CATS);
 $('fcFill').onclick = () => {
   if (!center) { $('fcPoint').textContent = 'Спочатку оберіть точку: вкладка «Аналіз» → «Обрати центр», або «Радіус звідси» у картці об’єкта.'; return; }
-  const OWN = 150, NEIGH = 500, SELF = 25;   // own building(s) within 150 m; stores within 25 m = the shop itself
+  const OWN = 150, SELF = 25;   // own building(s) within 150 m; stores within 25 m = the shop itself
   const rivals = S.filter(s => COMPETING.has(s.cat) && dist(center, [s.lat, s.lon]) > SELF);
-  const homes = [
-    ...B.filter(b => b.apts != null).map(b => ({ lat:b.lat, lon:b.lon, apts:b.apts, occ:.9 })),
-    ...LUN.filter(c => c.aB).map(c => ({ lat:c.lat, lon:c.lon, apts:c.aB, occ:null })) ];
-  let own = 0, neigh = 0, nOwn = 0, nNeigh = 0;
-  for (const h of homes) {
-    const d = dist(center, [h.lat, h.lon]);
-    if (d <= OWN) { own += h.apts; nOwn++; continue; }
-    if (d > NEIGH) continue;
-    const closer = rivals.filter(s => dist([h.lat, h.lon], [s.lat, s.lon]) < d).length;   // 0 → we are nearest
-    const share = closer === 0 ? 1 : closer === 1 ? .5 : 0;
-    if (share) { neigh += h.apts * (h.occ ?? fc.occ / 100) * share; nNeigh++; }
-  }
+  let own = 0, nOwn = 0;
+  for (const h of [...B.filter(b => b.apts != null).map(b => ({ lat:b.lat, lon:b.lon, apts:b.apts })),
+                   ...LUN.filter(c => c.aB).map(c => ({ lat:c.lat, lon:c.lon, apts:c.aB }))])
+    if (dist(center, [h.lat, h.lon]) <= OWN) { own += h.apts; nOwn++; }
   const near = rivals.map(s => ({ s, d: dist(center, [s.lat, s.lon]) })).filter(x => x.d <= 300).sort((a, b) => a.d - b.d);
-  fc.apts = Math.round(own); fc.neigh = Math.round(neigh);
+  fc.apts = Math.round(own);
   fcToInputs(); store.set('kam-fc', fc); fcCalc();
-  $('fcPoint').textContent = `З мапи: ${fmt(nOwn)} будинків у ${OWN} м (${fmt(fc.apts)} кв.), ${fmt(nNeigh)} сусідніх будинків до ${NEIGH} м (${fmt(fc.neigh)} дв.). Працівників і частку конкурентів введіть вручну.`;
+  $('fcPoint').textContent = `З мапи: ${fmt(nOwn)} будинків у ${OWN} м (${fmt(fc.apts)} кв.). Сусідів, працівників і частку конкурентів введіть вручну.`;
   $('fcComp').textContent = near.length ? 'Конкуренти в 300 м: ' + near.slice(0, 6).map(x => `${x.s.name || x.s.brand || x.s.cat} (${Math.round(x.d)} м)`).join(', ') + (near.length > 6 ? '…' : '') + '.' : 'Конкурентів у 300 м за даними OpenStreetMap не знайдено.';
 };
 fcToInputs(); fcCalc();
